@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarioView } from './components/CalendarioView';
 import { CatalogoView } from './components/CatalogoView';
 import { Gantt } from './components/Gantt';
-import { GanttCompacto } from './components/GanttCompacto';
+import { CronogramaTelemovel } from './components/CronogramaTelemovel';
 import { HorarioView } from './components/HorarioView';
 import { IconBook, IconCalendar, IconCheck, IconClock, IconList, IconSemAula, IconTimeline } from './components/icons';
 import { Ausencias } from './components/Ausencias';
@@ -80,7 +80,8 @@ export default function App() {
   );
   const [pxDia, setPxDia] = useState<number>(() => lerPreferencia('cronograma.zoom', 3));
   // Telemóvel: 1 = ano inteiro no ecrã.
-  const [zoomTel, setZoomTel] = useState<number>(() => lerPreferencia('cronograma.zoomTel', 1));
+  // Telemóvel: linha do tempo (o ano inteiro) ou lista de cartões por UC.
+  const [vistaTel, setVistaTel] = useState<'linha' | 'lista'>(() => (lerPreferencia<number>('cronograma.vistaTel', 0) === 1 ? 'lista' : 'linha'));
   const [filtroTurma, setFiltroTurma] = useState<string>('');
   const [aberto, setAberto] = useState<{ d: string; m: string } | null>(null);
   const [editar, setEditar] = useState<string | null>(null);
@@ -95,7 +96,7 @@ export default function App() {
   }, []);
 
   useEffect(() => gravarPreferencia('cronograma.zoom', pxDia), [pxDia]);
-  useEffect(() => gravarPreferencia('cronograma.zoomTel', zoomTel), [zoomTel]);
+  useEffect(() => gravarPreferencia('cronograma.vistaTel', vistaTel === 'lista' ? 1 : 0), [vistaTel]);
 
   // Disciplinas com aulas (dia e hora): os tempos por dia saem daí.
   const temposH = useMemo(() => {
@@ -369,15 +370,13 @@ export default function App() {
                   <option value="">Todas as turmas</option>
                   {turmas.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
-                <div className="zoom" role="group" aria-label="Zoom">
-                  <button className="icon-btn" onClick={() => setZoomTel((z) => Math.max(1, z / 2))} disabled={zoomTel <= 1} aria-label="Afastar">−</button>
-                  <button className="icon-btn" onClick={() => setZoomTel((z) => Math.min(8, z * 2))} disabled={zoomTel >= 8} aria-label="Aproximar">+</button>
-                  <button className="icon-btn" onClick={() => setZoomTel(1)} disabled={zoomTel === 1} aria-label="Ano inteiro">↔</button>
+                <div className="seg ct-vista" role="radiogroup" aria-label="Vista">
+                  <button type="button" role="radio" aria-checked={vistaTel === 'linha'} className={vistaTel === 'linha' ? 'on' : ''} onClick={() => setVistaTel('linha')}>Linha</button>
+                  <button type="button" role="radio" aria-checked={vistaTel === 'lista'} className={vistaTel === 'lista' ? 'on' : ''} onClick={() => setVistaTel('lista')}>Lista</button>
                 </div>
                 <button className="icon-btn btn-pdf" onClick={() => setExportar('cronograma')} aria-label="Exportar PDF">PDF</button>
               </div>
             )}
-            {telemovel && planos.length > 0 && campoMinutos && <div className="gc-minutos">{campoMinutos}</div>}
             <div className="page-head">
               <div>
                 <h1>Cronograma {estado.calendario.anoLetivo}</h1>
@@ -425,15 +424,7 @@ export default function App() {
               </div>
             ) : (
               telemovel ? (
-                <GanttCompacto
-                  calendario={estado.calendario}
-                  planos={visiveis}
-                  periodosTurma={estado.periodosTurma}
-                  ausencias={estado.ausencias ?? []}
-                  hoje={hoje}
-                  zoom={zoomTel}
-                  onAbrir={(d, m) => setAberto({ d, m })}
-                />
+                <CronogramaTelemovel estado={estado} planos={visiveis} hoje={hoje} vista={vistaTel} onAbrir={(d, m) => setAberto({ d, m })} />
               ) : <Gantt
                 calendario={estado.calendario}
                 planos={visiveis}
@@ -477,6 +468,7 @@ export default function App() {
           hoje={hoje}
           turma={filtroTurma || undefined}
           tipo={pdf}
+          campoMinutos={campoMinutos || undefined}
           onFechar={() => setExportar(null)}
         />
       )}

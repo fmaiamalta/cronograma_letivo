@@ -13,6 +13,8 @@ interface Props {
   /** Turma escolhida no filtro: só essas vêm marcadas. */
   turma?: string;
   tipo: 'cronograma' | 'horario';
+  /** "Profissional: 1 tempo conta", para acertar antes de exportar. */
+  campoMinutos?: React.ReactNode;
   onFechar: () => void;
 }
 
@@ -31,7 +33,7 @@ function semanaTexto(seg: ISODate): string {
 }
 
 /** Exportar em PDF: o cronograma (todas ou algumas disciplinas) ou o horário de uma semana. */
-export function ExportarDialog({ estado, planos, hoje, turma, tipo: tipoInicial, onFechar }: Props) {
+export function ExportarDialog({ estado, planos, hoje, turma, tipo: tipoInicial, campoMinutos, onFechar }: Props) {
   const [tipo, setTipo] = useState(tipoInicial);
   const [escolhidas, setEscolhidas] = useState(() => new Set(planos.filter((p) => !turma || p.disciplina.turma === turma).map((p) => p.disciplina.id)));
   const [segunda, setSegunda] = useState(() => segundaDe(hoje));
@@ -103,6 +105,7 @@ export function ExportarDialog({ estado, planos, hoje, turma, tipo: tipoInicial,
 
         {tipo === 'cronograma' ? (
           <>
+            {campoMinutos && <div className="exportar-minutos">{campoMinutos}</div>}
             <div className="row wrap">
               <button type="button" className="link-btn small" onClick={() => setEscolhidas(new Set(planos.map((p) => p.disciplina.id)))}>Todas</button>
               <button type="button" className="link-btn small" onClick={() => setEscolhidas(new Set())}>Nenhuma</button>
