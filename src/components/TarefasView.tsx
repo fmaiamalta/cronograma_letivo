@@ -1,3 +1,4 @@
+import { ZonaZoom } from './ZonaZoom';
 import { useState } from 'react';
 import { addDays, fmtLong } from '../lib/dates';
 import { prazo, type Estado, type Tarefa } from '../lib/types';
@@ -6,6 +7,8 @@ interface Props {
   estado: Estado;
   hoje: string;
   soLeitura?: boolean;
+  /** Telemóvel: a lista aproxima-se com dois dedos. */
+  telemovel?: boolean;
   onAlternar: (disciplinaId: string, moduloId: string, tarefaId: string) => void;
   onAbrir: (disciplinaId: string, moduloId: string) => void;
   onNova: () => void;
@@ -25,7 +28,7 @@ export function quandoTarefa(t: Tarefa): string {
   return t.fim ? `${fmtLong(t.data)} a ${fmtLong(t.fim)}` : fmtLong(t.data);
 }
 
-export function TarefasView({ estado, hoje, soLeitura, onAlternar, onAbrir, onNova, onEditar }: Props) {
+export function TarefasView({ estado, hoje, soLeitura, onAlternar, onAbrir, onNova, onEditar, telemovel }: Props) {
   const [verFeitas, setVerFeitas] = useState(false);
   const todas: Linha[] = estado.disciplinas.flatMap((d) =>
     d.modulos.flatMap((m) =>
@@ -58,6 +61,7 @@ export function TarefasView({ estado, hoje, soLeitura, onAlternar, onAbrir, onNo
         </div>
       </div>
       {todas.length === 0 && <div className="empty"><p>Sem tarefas.</p></div>}
+      <ZonaZoom ativa={!!telemovel}>
       {grupos.filter(([, l]) => l.length).map(([titulo, l]) => (
         <section key={titulo} className="card plain">
           <h2 className={titulo === 'Atrasadas' ? 'warn' : ''}>{titulo}</h2>
@@ -82,6 +86,7 @@ export function TarefasView({ estado, hoje, soLeitura, onAlternar, onAbrir, onNo
           </ul>
         </section>
       ))}
+      </ZonaZoom>
     </div>
   );
 }

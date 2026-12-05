@@ -4,6 +4,7 @@ import { dadoDoTotal, quantidade, type PlanoDisciplina, type PlanoModulo } from 
 import { aulasDe } from '../lib/horario';
 import { ehGeral, ENSINOS, ensinoDe, type Estado, type ISODate } from '../lib/types';
 import { fimDoMes, limitesDoCronograma, recortar } from './Gantt';
+import { ZonaZoom } from './ZonaZoom';
 
 interface Props {
   estado: Estado;
@@ -159,6 +160,7 @@ export function CronogramaTelemovel({ estado, planos, hoje, vista, onAbrir }: Pr
   if (vista === 'lista') {
     return (
       <div className="ct-lista">
+        <ZonaZoom ativa>
         {planos.map((p, idx) => {
           const d = p.disciplina;
           const ordem = { decorrer: 0, comecar: 1, sem: 2, concluida: 3 };
@@ -198,6 +200,7 @@ export function CronogramaTelemovel({ estado, planos, hoje, vista, onAbrir }: Pr
             </section>
           );
         })}
+        </ZonaZoom>
       </div>
     );
   }

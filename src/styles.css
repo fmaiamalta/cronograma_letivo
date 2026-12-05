@@ -840,3 +840,7 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .ct-grelha.semana { border-left: 1px dashed var(--grid); }
 .ct-reset-caixa { position: sticky; bottom: 8px; z-index: 6; display: flex; justify-content: flex-end; pointer-events: none; }
 .ct-reset { pointer-events: auto; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+/* Quadros que se aproximam com dois dedos (telemóvel) */
+.zona-zoom { position: relative; overflow-x: auto; overflow-y: visible; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+.zona-zoom-repor { position: sticky; bottom: 8px; left: 0; z-index: 6; display: flex; justify-content: flex-end; pointer-events: none; padding-top: 8px; }
+.zona-zoom-repor button { pointer-events: auto; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }

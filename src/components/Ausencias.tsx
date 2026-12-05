@@ -4,10 +4,13 @@ import { limitesDisciplina, motivoSemAula } from '../lib/engine';
 import { aulasDe, temposDaDisciplina } from '../lib/horario';
 import { MOTIVOS_AUSENCIA, type Ausencia, type Disciplina, type Estado } from '../lib/types';
 import { IconTrash } from './icons';
+import { ZonaZoom } from './ZonaZoom';
 
 interface Props {
   estado: Estado;
   atualizar: (f: (e: Estado) => Estado) => void;
+  /** Telemóvel: a lista aproxima-se com dois dedos. */
+  telemovel?: boolean;
 }
 
 /** Tempos de aula perdidos, somando as disciplinas abrangidas. */
@@ -48,7 +51,7 @@ export function nomeDoMotivo(motivo: string, outro: string): string {
  * período) ou de uma só (o dia todo ou só alguns tempos). No profissional, os
  * módulos avançam o que se perdeu.
  */
-export function Ausencias({ estado, atualizar }: Props) {
+export function Ausencias({ estado, atualizar, telemovel }: Props) {
   const lista = [...(estado.ausencias ?? [])].sort((a, b) => b.inicio.localeCompare(a.inicio));
   const [motivo, setMotivo] = useState(MOTIVOS_AUSENCIA[0]);
   const [outro, setOutro] = useState('');
@@ -128,6 +131,7 @@ export function Ausencias({ estado, atualizar }: Props) {
         {uma && inicio && !disponiveis.length && <p className="small warn">Sem aulas neste dia.</p>}
       </section>
 
+      <ZonaZoom ativa={!!telemovel}>
       {lista.length > 0 && (
         <section className="card plain">
           <ul className="ausencias-lista">
@@ -151,6 +155,7 @@ export function Ausencias({ estado, atualizar }: Props) {
           </ul>
         </section>
       )}
+      </ZonaZoom>
     </div>
   );
 }

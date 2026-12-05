@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { addDays, DIAS_SEMANA, uid, weekday } from '../lib/dates';
 import type { PlanoDisciplina } from '../lib/engine';
+import { ZonaZoom } from './ZonaZoom';
 import { blocosDoEstado, ehAula, faixas, semAulaNoBloco, minutos, nomeTurmas, sigla } from '../lib/horario';
 import { MOTIVOS_AUSENCIA, type Ausencia, type Bloco, type Estado, type ISODate } from '../lib/types';
 import { EscolherMotivo, nomeDoMotivo } from './Ausencias';
@@ -132,6 +133,7 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
         </div>
       )}
 
+      <ZonaZoom ativa={telemovel}>
       {blocos.length > 0 && (
         <div className="semana" style={{ ['--dias' as string]: dias }}>
           <div className="semana-cab">
@@ -196,6 +198,8 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
           </div>
         </div>
       )}
+
+      </ZonaZoom>
 
       {detalhe && (() => {
         const { bloco: b, data } = detalhe;

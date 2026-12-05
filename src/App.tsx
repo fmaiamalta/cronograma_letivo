@@ -96,6 +96,22 @@ export default function App() {
   }, []);
 
   useEffect(() => gravarPreferencia('cronograma.zoom', pxDia), [pxDia]);
+  // No telemóvel, a página nunca aumenta com os dedos: cabeçalho, títulos e
+  // separadores ficam iguais; só os quadros (com ZonaZoom) se aproximam.
+  useEffect(() => {
+    if (!telemovel) return;
+    const meta = document.querySelector('meta[name="viewport"]');
+    const antes = meta?.getAttribute('content') ?? '';
+    meta?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover');
+    const impedir = (e: Event) => e.preventDefault();
+    document.addEventListener('gesturestart', impedir, { passive: false });
+    document.addEventListener('gesturechange', impedir, { passive: false });
+    return () => {
+      meta?.setAttribute('content', antes);
+      document.removeEventListener('gesturestart', impedir);
+      document.removeEventListener('gesturechange', impedir);
+    };
+  }, [telemovel]);
   useEffect(() => gravarPreferencia('cronograma.vistaTel', vistaTel === 'lista' ? 1 : 0), [vistaTel]);
 
   // Disciplinas com aulas (dia e hora): os tempos por dia saem daí.
@@ -447,7 +463,7 @@ export default function App() {
         {atual === 'horario' && (
           <HorarioView estado={estado} planos={planos} temposHorario={temposH} aberta={editar} setAberta={setEditar} atualizar={atualizar} onExemplo={carregarExemplo} />
         )}
-        {atual === 'semaulas' && <Ausencias estado={estado} atualizar={atualizar} />}
+        {atual === 'semaulas' && <Ausencias estado={estado} atualizar={atualizar} telemovel={telemovel} />}
         {atual === 'calendario' && <CalendarioView estado={estado} atualizar={atualizar} />}
         {atual === 'catalogo' && <CatalogoView estado={estado} atualizar={atualizar} />}
         {atual === 'tarefas' && <TarefasView
@@ -457,6 +473,7 @@ export default function App() {
             onAbrir={(d, m) => setAberto({ d, m })}
             onNova={() => setFormTarefa({})}
             onEditar={(dId, mId, tarefa) => setFormTarefa({ inicial: { dId, mId, tarefa } })}
+            telemovel={telemovel}
           />}
         {!telemovel && <footer className="creditos rodape">Desenvolvido por Spiga</footer>}
       </main>
