@@ -833,7 +833,7 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
   .telemovel .topbar .brand small { display: none; }
 }
 /* Zoom com os dedos na linha do tempo */
-.ct-linhas { touch-action: pan-y; }
+.ct-linhas { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .ct-cab, .ct-fundo, .ct-pista { overflow: hidden; }
 .ct-linhas.com-semanas .ct-cab { height: 58px; }
 .ct-semana { position: absolute; top: 25px; transform: translateX(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }

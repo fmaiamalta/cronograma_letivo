@@ -87,6 +87,7 @@ export function CronogramaTelemovel({ estado, planos, hoje, vista, onAbrir }: Pr
       const largura = c.getBoundingClientRect().width;
       if (g.modo === 'pinca' && e.touches.length === 2) {
         e.preventDefault();
+        if (ges) return; // no Safari, a pinça vem pelos eventos "gesture"
         const z = Math.min(Math.max((g.z0 * dist(e.touches)) / g.d0, 1), 16);
         // O ponto entre os dedos fica no mesmo sítio.
         const ponto = (g.o0 + g.cx) / g.z0;
@@ -105,11 +106,37 @@ export function CronogramaTelemovel({ estado, planos, hoje, vista, onAbrir }: Pr
       }
     };
     const fim = (e: TouchEvent) => { if (e.touches.length === 0) g = null; };
+    // iPhone/iPad: o Safari trata a pinça com eventos próprios ("gesture*") e
+    // aumentava o ecrã todo. Aqui impede-se isso e a pinça mexe só no cronograma.
+    let ges: { z0: number; o0: number; cx: number } | null = null;
+    type GestoSafari = Event & { scale: number; clientX: number };
+    const gInicio = (e: Event) => {
+      e.preventDefault();
+      const r = c.getBoundingClientRect();
+      const { zoom: z0, desvio: o0 } = atual.current;
+      ges = { z0, o0, cx: (((e as GestoSafari).clientX - r.left) / r.width) * 100 };
+      arrastou.current = true;
+    };
+    const gMuda = (e: Event) => {
+      e.preventDefault();
+      if (!ges) return;
+      const z = Math.min(Math.max(ges.z0 * (e as GestoSafari).scale, 1), 16);
+      const ponto = (ges.o0 + ges.cx) / ges.z0;
+      setZoom(z);
+      setDesvio(limita(z, ponto * z - ges.cx));
+    };
+    const gFim = (e: Event) => { e.preventDefault(); ges = null; };
     el.addEventListener('touchstart', inicio, { passive: true });
     el.addEventListener('touchmove', mexe, { passive: false });
     el.addEventListener('touchend', fim);
     el.addEventListener('touchcancel', fim);
+    el.addEventListener('gesturestart', gInicio, { passive: false });
+    el.addEventListener('gesturechange', gMuda, { passive: false });
+    el.addEventListener('gestureend', gFim, { passive: false });
     return () => {
+      el.removeEventListener('gesturestart', gInicio);
+      el.removeEventListener('gesturechange', gMuda);
+      el.removeEventListener('gestureend', gFim);
       ro.disconnect();
       el.removeEventListener('touchstart', inicio);
       el.removeEventListener('touchmove', mexe);
