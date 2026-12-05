@@ -832,3 +832,11 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
   .ct-rotulo { margin-bottom: 4px; }
   .telemovel .topbar .brand small { display: none; }
 }
+/* Zoom com os dedos na linha do tempo */
+.ct-linhas { touch-action: pan-y; }
+.ct-cab, .ct-fundo, .ct-pista { overflow: hidden; }
+.ct-linhas.com-semanas .ct-cab { height: 58px; }
+.ct-semana { position: absolute; top: 25px; transform: translateX(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ct-grelha.semana { border-left: 1px dashed var(--grid); }
+.ct-reset-caixa { position: sticky; bottom: 8px; z-index: 6; display: flex; justify-content: flex-end; pointer-events: none; }
+.ct-reset { pointer-events: auto; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }

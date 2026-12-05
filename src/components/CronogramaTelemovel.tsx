@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, DIAS_SEMANA, diffDays, fmtShort, MESES, weekday } from '../lib/dates';
 import { dadoDoTotal, quantidade, type PlanoDisciplina, type PlanoModulo } from '../lib/engine';
 import { aulasDe } from '../lib/horario';
@@ -42,8 +42,81 @@ export function CronogramaTelemovel({ estado, planos, hoje, vista, onAbrir }: Pr
   const calendario = useMemo(() => recortar(cal, inicio, fim), [cal, inicio, fim]);
   const dias = diffDays(inicio, fim) + 1;
   // Posição em % da largura: cabe sempre no ecrã, deitado ou de pé.
-  const x = (iso: ISODate) => (diffDays(inicio, iso) / dias) * 100;
-  const larg = (a: ISODate, b: ISODate) => ((diffDays(a, b) + 1) / dias) * 100;
+  // Zoom com os dedos (pinça) e deslize para o lado quando há zoom. "desvio" é
+  // quanto da linha (em % da largura visível) ficou à esquerda, fora do ecrã.
+  const [zoom, setZoom] = useState(1);
+  const [desvio, setDesvio] = useState(0);
+  const [largPx, setLargPx] = useState(360);
+  const caixa = useRef<HTMLDivElement>(null);
+  const corpo = useRef<HTMLDivElement>(null);
+  const atual = useRef({ zoom, desvio });
+  atual.current = { zoom, desvio };
+  const arrastou = useRef(false);
+  const x = (iso: ISODate) => (diffDays(inicio, iso) / dias) * 100 * zoom - desvio;
+  const larg = (a: ISODate, b: ISODate) => ((diffDays(a, b) + 1) / dias) * 100 * zoom;
+  // Semanas: só quando há espaço para elas (cerca de 28 px por semana).
+  const pxDia = (largPx * zoom) / dias;
+  const segundas: ISODate[] = [];
+  if (pxDia * 7 >= 28) for (let d = addDays(inicio, (7 - weekday(inicio)) % 7); d <= fim; d = addDays(d, 7)) segundas.push(d);
+
+  useEffect(() => {
+    const el = caixa.current;
+    const c = corpo.current;
+    if (!el || !c) return;
+    const ro = new ResizeObserver(() => setLargPx(c.clientWidth));
+    ro.observe(c);
+    setLargPx(c.clientWidth);
+    type Gesto = { modo: 'pinca' | 'talvez' | 'arrasto' | 'vertical'; d0: number; z0: number; o0: number; cx: number; x0: number; y0: number };
+    let g: Gesto | null = null;
+    const limita = (z: number, o: number) => Math.min(Math.max(o, 0), 100 * (z - 1));
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const inicio = (e: TouchEvent) => {
+      const { zoom: z0, desvio: o0 } = atual.current;
+      const r = c.getBoundingClientRect();
+      if (e.touches.length === 2) {
+        const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        g = { modo: 'pinca', d0: dist(e.touches), z0, o0, cx: ((mx - r.left) / r.width) * 100, x0: 0, y0: 0 };
+        arrastou.current = true;
+      } else if (e.touches.length === 1) {
+        g = { modo: 'talvez', d0: 0, z0, o0, cx: 0, x0: e.touches[0].clientX, y0: e.touches[0].clientY };
+        arrastou.current = false;
+      }
+    };
+    const mexe = (e: TouchEvent) => {
+      if (!g) return;
+      const largura = c.getBoundingClientRect().width;
+      if (g.modo === 'pinca' && e.touches.length === 2) {
+        e.preventDefault();
+        const z = Math.min(Math.max((g.z0 * dist(e.touches)) / g.d0, 1), 16);
+        // O ponto entre os dedos fica no mesmo sítio.
+        const ponto = (g.o0 + g.cx) / g.z0;
+        setZoom(z);
+        setDesvio(limita(z, ponto * z - g.cx));
+        return;
+      }
+      if (e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - g.x0;
+      const dy = e.touches[0].clientY - g.y0;
+      if (g.modo === 'talvez' && Math.abs(dx) + Math.abs(dy) > 8) g.modo = g.z0 > 1 && Math.abs(dx) > Math.abs(dy) ? 'arrasto' : 'vertical';
+      if (g.modo === 'arrasto') {
+        e.preventDefault();
+        arrastou.current = true;
+        setDesvio(limita(g.z0, g.o0 - (dx / largura) * 100));
+      }
+    };
+    const fim = (e: TouchEvent) => { if (e.touches.length === 0) g = null; };
+    el.addEventListener('touchstart', inicio, { passive: true });
+    el.addEventListener('touchmove', mexe, { passive: false });
+    el.addEventListener('touchend', fim);
+    el.addEventListener('touchcancel', fim);
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('touchstart', inicio);
+      el.removeEventListener('touchmove', mexe);
+      el.removeEventListener('touchend', fim);
+      el.removeEventListener('touchcancel', fim);
+    };
+  }, [vista]);
   const meses: ISODate[] = [];
   for (let d = inicio; d <= fim; d = addDays(fimDoMes(d), 1)) meses.push(d);
   const hojeVisivel = hoje >= inicio && hoje <= fim;
@@ -103,17 +176,19 @@ export function CronogramaTelemovel({ estado, planos, hoje, vista, onAbrir }: Pr
   }
 
   return (
-    <div className="ct-linhas">
+    <div className={'ct-linhas' + (segundas.length ? ' com-semanas' : '')} ref={caixa}>
       <div className="ct-cab">
-        {meses.map((m) => (
-          <span key={m} className="ct-mes" style={{ left: `${x(m)}%`, width: `${larg(m, fimDoMes(m) > fim ? fim : fimDoMes(m))}%` }}>
+        {segundas.map((d) => <span key={d} className="ct-semana" style={{ left: `${x(d)}%` }}>{Number(d.slice(8, 10))}</span>)}
+        {meses.filter((m) => x(m) < 100 && x(m) + larg(m, fimDoMes(m) > fim ? fim : fimDoMes(m)) > 0).map((m) => (
+          <span key={m} className="ct-mes" style={{ left: `${Math.max(x(m), 0)}%`, width: `${Math.max(0, x(m) + larg(m, fimDoMes(m) > fim ? fim : fimDoMes(m)) - Math.max(x(m), 0))}%` }}>
             {MESES[Number(m.slice(5, 7)) - 1]}
           </span>
         ))}
         {hojeVisivel && <span className="ct-hoje-pill" style={{ left: `${x(hoje)}%` }}>{fmtShort(hoje)}</span>}
       </div>
-      <div className="ct-corpo">
+      <div className="ct-corpo" ref={corpo}>
         <div className="ct-fundo" aria-hidden>
+          {segundas.map((d) => <span key={d} className="ct-grelha semana" style={{ left: `${x(d)}%` }} />)}
           {meses.map((m) => <span key={m} className="ct-grelha" style={{ left: `${x(m)}%` }} />)}
           {calendario.interrupcoes.map((i) => (
             <span key={i.id} className="ct-pausa" style={{ left: `${x(i.inicio)}%`, width: `${larg(i.inicio, i.fim)}%` }} />
@@ -142,11 +217,12 @@ export function CronogramaTelemovel({ estado, planos, hoje, vista, onAbrir }: Pr
                       key={pm.modulo.id}
                       className={'ct-seg' + (k % 2 ? ' alt' : '')}
                       style={{ left: `${x(pm.inicio!)}%`, width: `${w}%` }}
-                      onClick={() => onAbrir(d.id, pm.modulo.id)}
+                      onClick={() => { if (arrastou.current) { arrastou.current = false; return; } onAbrir(d.id, pm.modulo.id); }}
                       aria-label={`${pm.modulo.codigo ?? ''} ${pm.modulo.nome}: ${fmtShort(pm.inicio!)} a ${fmtShort(pm.fim!)}`}
                     >
                       <span className="ct-feito" style={{ width: `${feito}%` }} />
-                      {!ehGeral(d) && <span className="ct-seg-nome">{curto(pm)}</span>}
+                      {/* Se a UC começa antes da parte visível, o nome acompanha o início do ecrã. */}
+                      {!ehGeral(d) && <span className="ct-seg-nome" style={{ marginLeft: `${(Math.max(0, -x(pm.inicio!)) / w) * 100}%` }}>{curto(pm)}</span>}
                     </button>
                   );
                 })}
@@ -155,9 +231,14 @@ export function CronogramaTelemovel({ estado, planos, hoje, vista, onAbrir }: Pr
           );
         })}
       </div>
+      {zoom > 1.05 && (
+        <div className="ct-reset-caixa">
+          <button className="ct-reset" onClick={() => { setZoom(1); setDesvio(0); }}>Ver o ano inteiro</button>
+        </div>
+      )}
       <p className="ct-legenda">
         {calendario.interrupcoes.map((i) => `${i.nome} ${fmtShort(i.inicio)}–${fmtShort(i.fim)}`).join(' · ')}
-        {calendario.interrupcoes.length ? ' · ' : ''}Tocar numa UC abre o pormenor.
+        {calendario.interrupcoes.length ? ' · ' : ''}Tocar numa UC abre o pormenor. Dois dedos: aproximar ou afastar.
       </p>
     </div>
   );
