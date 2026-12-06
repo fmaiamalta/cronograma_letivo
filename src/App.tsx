@@ -4,7 +4,8 @@ import { CatalogoView } from './components/CatalogoView';
 import { Gantt } from './components/Gantt';
 import { CronogramaTelemovel } from './components/CronogramaTelemovel';
 import { HorarioView } from './components/HorarioView';
-import { IconBook, IconCalendar, IconCheck, IconClock, IconList, IconSemAula, IconTimeline } from './components/icons';
+import { IconBook, IconCalendar, IconCheck, IconClock, IconList, IconReuniao, IconSemAula, IconTimeline } from './components/icons';
+import { ReunioesView } from './components/ReunioesView';
 import { Ausencias } from './components/Ausencias';
 import { ExportarDialog } from './components/ExportarDialog';
 import { HorarioSemana } from './components/HorarioSemana';
@@ -26,11 +27,12 @@ import { useNuvem } from './lib/useNuvem';
 import { aplicarMinutosProfissional, ehGeral, ensinoDe, minutosDe, type CalendarioEscolar, type Modulo } from './lib/types';
 
 // 'semana' é a grelha do horário; 'horario' ficou com as disciplinas (o nome antigo do separador).
-type Separador = 'cronograma' | 'semana' | 'horario' | 'semaulas' | 'calendario' | 'catalogo' | 'tarefas';
+type Separador = 'cronograma' | 'semana' | 'reunioes' | 'horario' | 'semaulas' | 'calendario' | 'catalogo' | 'tarefas';
 
 const SEPARADORES: { id: Separador; nome: string; Icone: () => JSX.Element }[] = [
   { id: 'cronograma', nome: 'Cronograma', Icone: IconTimeline },
   { id: 'semana', nome: 'Horário', Icone: IconClock },
+  { id: 'reunioes', nome: 'Reuniões', Icone: IconReuniao },
   { id: 'horario', nome: 'Disciplinas', Icone: IconList },
   { id: 'semaulas', nome: 'Sem aulas', Icone: IconSemAula },
   { id: 'tarefas', nome: 'Tarefas', Icone: IconCheck },
@@ -305,7 +307,7 @@ export default function App() {
   // A sincronização por Gist só aparece a quem já a tinha ligado.
   const gistLigado = !!(sync.token || sync.gistId);
 
-  const separadores = telemovel ? SEPARADORES.filter((x) => x.id === 'cronograma' || x.id === 'semana' || x.id === 'semaulas' || x.id === 'tarefas') : SEPARADORES;
+  const separadores = telemovel ? SEPARADORES.filter((x) => x.id === 'cronograma' || x.id === 'semana' || x.id === 'reunioes' || x.id === 'semaulas' || x.id === 'tarefas') : SEPARADORES;
   // No telemóvel não há Calendário nem Catálogo: mostra o cronograma.
   const atual: Separador = !telemovel ? sep : sep === 'horario' ? 'semana' : sep === 'calendario' || sep === 'catalogo' ? 'cronograma' : sep;
 
@@ -463,6 +465,7 @@ export default function App() {
         {atual === 'horario' && (
           <HorarioView estado={estado} planos={planos} temposHorario={temposH} aberta={editar} setAberta={setEditar} atualizar={atualizar} onExemplo={carregarExemplo} />
         )}
+        {atual === 'reunioes' && <ReunioesView estado={estado} hoje={hoje} telemovel={telemovel} atualizar={atualizar} />}
         {atual === 'semaulas' && <Ausencias estado={estado} atualizar={atualizar} telemovel={telemovel} />}
         {atual === 'calendario' && <CalendarioView estado={estado} atualizar={atualizar} />}
         {atual === 'catalogo' && <CatalogoView estado={estado} atualizar={atualizar} />}

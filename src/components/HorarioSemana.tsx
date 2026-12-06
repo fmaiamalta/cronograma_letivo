@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { addDays, DIAS_SEMANA, uid, weekday } from '../lib/dates';
 import type { PlanoDisciplina } from '../lib/engine';
 import { ZonaZoom } from './ZonaZoom';
-import { blocosDoEstado, ehAula, faixas, semAulaNoBloco, minutos, nomeTurmas, sigla } from '../lib/horario';
+import { blocosDoEstado, ehAula, faixas, semAulaNoBloco, minutos, nomeTurmas, sigla, somarMinutos } from '../lib/horario';
 import { MOTIVOS_AUSENCIA, type Ausencia, type Bloco, type Estado, type ISODate } from '../lib/types';
 import { EscolherMotivo, nomeDoMotivo } from './Ausencias';
 
@@ -47,8 +47,12 @@ function intervaloCurto(seg: ISODate, dias: number): string {
 /** Grelha da semana, só para consulta: as aulas vêm das Disciplinas. */
 export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAbrir, onIrDisciplinas, onExportar }: Props) {
   const blocos = useMemo(() => blocosDoEstado(estado), [estado]);
-  const lado = useMemo(() => faixas(blocos), [blocos]);
   const [segunda, setSegunda] = useState(() => segundaDe(hoje));
+  // Reuniões desta semana com hora: entram na grelha como blocos (1 h se não se souber o fim).
+  const reunioesSemana = (estado.reunioes ?? [])
+    .filter((r) => r.hora && r.data >= segunda && r.data <= addDays(segunda, 5))
+    .map((r): Bloco => ({ id: `r:${r.id}`, dia: weekday(r.data), inicio: r.hora!, fim: r.fim ?? somarMinutos(r.hora!, 60), titulo: r.titulo, turmas: r.turma ? [r.turma] : [], sala: r.local }));
+  const lado = faixas([...blocos, ...reunioesSemana]);
   // Aula tocada: dia, hora, turma e sala (como no horário da escola).
   const [detalhe, setDetalhe] = useState<{ bloco: Bloco; data: ISODate } | null>(null);
   // "Não houve aula", no cartão da aula.
@@ -57,8 +61,9 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
 
   const dias = blocos.some((b) => b.dia === 5) ? 6 : 5;
   const datas = Array.from({ length: dias }, (_, i) => addDays(segunda, i));
-  const inicioMin = blocos.length ? Math.min(...blocos.map((b) => Math.floor(minutos(b.inicio) / 60) * 60)) : 8 * 60;
-  const fimMin = blocos.length ? Math.max(...blocos.map((b) => Math.ceil(minutos(b.fim) / 60) * 60)) : 18 * 60;
+  const todos = [...blocos, ...reunioesSemana];
+  const inicioMin = todos.length ? Math.min(...todos.map((b) => Math.floor(minutos(b.inicio) / 60) * 60)) : 8 * 60;
+  const fimMin = todos.length ? Math.max(...todos.map((b) => Math.ceil(minutos(b.fim) / 60) * 60)) : 18 * 60;
   const pxMin = telemovel ? 1.5 : 1.15;
   const altura = (fimMin - inicioMin) * pxMin;
   const horas = Array.from({ length: (fimMin - inicioMin) / 60 + 1 }, (_, i) => inicioMin + i * 60);
@@ -189,6 +194,18 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
                         {b.sala && <span className="sb-sub">{b.sala}</span>}
                         {motivo ? <span className="sb-mod">{motivo}</span> : nota ? <span className="sb-mod">{nota} · conta</span> : mostrarMod && <span className="sb-mod">{mod.codigo?.replace(/^UC0*/, '') ?? mod.nome}</span>}
                       </button>
+                    );
+                  })}
+                  {reunioesSemana.filter((r) => r.dia === i).map((r) => {
+                    const { faixa, n } = lado.get(r.id) ?? { faixa: 0, n: 1 };
+                    return (
+                      <div key={r.id} className={'semana-bloco reuniao-bloco' + (passado ? ' passado' : '')}
+                        style={{ top: (minutos(r.inicio) - inicioMin) * pxMin, height: (minutos(r.fim) - minutos(r.inicio)) * pxMin - 3, left: `calc(${(faixa / n) * 100}% + 2px)`, right: `calc(${((n - faixa - 1) / n) * 100}% + 2px)` }}
+                        title={`${r.inicio}–${r.fim} ${r.titulo}${r.turmas[0] ? ` · ${r.turmas[0]}` : ''}${r.sala ? ` · ${r.sala}` : ''}`}>
+                        <span className="sb-nome">Reunião</span>
+                        {r.turmas[0] && <span className="sb-sub">{r.turmas[0]}</span>}
+                        {r.sala && <span className="sb-sub">{r.sala}</span>}
+                      </div>
                     );
                   })}
                   {data === hoje && minAgora >= inicioMin && minAgora <= fimMin && <div className="semana-agora" style={{ top: (minAgora - inicioMin) * pxMin }} />}

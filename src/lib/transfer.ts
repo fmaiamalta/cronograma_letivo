@@ -3,7 +3,7 @@ import { migrarDiasSemAula, type Estado } from './types';
 // Passagem de dados do computador para o telemóvel, sem servidor: o horário,
 // o calendário e as tarefas vão comprimidos num código (ou num link #dados=...).
 
-type Pacote = Pick<Estado, 'calendario' | 'disciplinas' | 'periodosTurma' | 'ausencias' | 'horario' | 'atividades' | 'docente'>;
+type Pacote = Pick<Estado, 'calendario' | 'disciplinas' | 'periodosTurma' | 'ausencias' | 'horario' | 'atividades' | 'docente' | 'reunioes'>;
 
 function b64url(bytes: Uint8Array): string {
   let bin = '';
@@ -26,7 +26,7 @@ const temCompressao = () => typeof CompressionStream !== 'undefined' && typeof D
 
 /** "CL1." = comprimido (deflate-raw); "CL0." = só base64, para browsers antigos. */
 export async function codificar(e: Estado): Promise<string> {
-  const pacote: Pacote = { calendario: e.calendario, disciplinas: e.disciplinas, periodosTurma: e.periodosTurma, ausencias: e.ausencias ?? [], horario: e.horario, atividades: e.atividades, docente: e.docente };
+  const pacote: Pacote = { calendario: e.calendario, disciplinas: e.disciplinas, periodosTurma: e.periodosTurma, ausencias: e.ausencias ?? [], horario: e.horario, atividades: e.atividades, docente: e.docente, reunioes: e.reunioes };
   const bytes = new TextEncoder().encode(JSON.stringify(pacote));
   if (temCompressao()) return 'CL1.' + b64url(await transformar(bytes, new CompressionStream('deflate-raw')));
   return 'CL0.' + b64url(bytes);
@@ -44,7 +44,7 @@ export async function descodificar(texto: string): Promise<Pacote | null> {
     }
     const p = JSON.parse(new TextDecoder().decode(bytes)) as Pacote;
     if (!p?.calendario || !Array.isArray(p.disciplinas)) return null;
-    return { calendario: p.calendario, disciplinas: p.disciplinas, periodosTurma: p.periodosTurma ?? [], ausencias: p.ausencias, horario: p.horario, atividades: p.atividades, docente: p.docente };
+    return { calendario: p.calendario, disciplinas: p.disciplinas, periodosTurma: p.periodosTurma ?? [], ausencias: p.ausencias, horario: p.horario, atividades: p.atividades, docente: p.docente, reunioes: p.reunioes };
   } catch {
     return null;
   }
@@ -73,6 +73,7 @@ function aplicarPacote0(local: Estado, p: Pacote): Estado {
     horario: p.horario ?? local.horario,
     atividades: p.atividades ?? local.atividades,
     docente: p.docente ?? local.docente,
+    reunioes: p.reunioes ?? local.reunioes,
     disciplinas: p.disciplinas.map((d) => ({
       ...d,
       modulos: d.modulos.map((m) => ({ ...m, tarefas: m.tarefas.map((t) => (feitas.has(t.id) ? { ...t, feita: true } : t)) })),

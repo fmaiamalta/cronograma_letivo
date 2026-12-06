@@ -844,3 +844,29 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .zona-zoom { position: relative; overflow-x: auto; overflow-y: visible; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
 .zona-zoom-repor { position: sticky; bottom: 8px; left: 0; z-index: 6; display: flex; justify-content: flex-end; pointer-events: none; padding-top: 8px; }
 .zona-zoom-repor button { pointer-events: auto; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+/* Reuniões */
+.reunioes-mes h2 { text-transform: capitalize; font-size: 1.05rem; margin: 0 0 6px; }
+.reunioes-lista { list-style: none; margin: 0; padding: 0; }
+.reuniao { display: grid; grid-template-columns: 70px 56px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+.reuniao:last-child { border-bottom: 0; }
+.reuniao.passada { opacity: 0.55; }
+.reuniao.hoje .reuniao-dia { color: var(--today); }
+.reuniao-dia { font-weight: 700; }
+.reuniao-hora { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
+.reuniao-txt { display: flex; flex-direction: column; min-width: 0; }
+.reuniao-txt small { color: var(--muted); }
+.reuniao-acoes { white-space: nowrap; }
+.texto-lido pre { max-height: 200px; overflow: auto; font-size: 0.75rem; background: var(--surface-2); padding: 8px; border-radius: 6px; white-space: pre-wrap; }
+@media (max-width: 760px) {
+  .reuniao { grid-template-columns: 62px 50px 1fr; }
+  .reuniao-acoes { grid-column: 3; justify-self: end; margin-top: -6px; }
+}
+.reuniao-hora small { display: block; color: var(--muted); font-weight: 400; font-size: 0.8em; }
+.semana-bloco.reuniao-bloco { border-left-color: var(--accent); background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent) 14%, var(--surface-2)) 0 6px, var(--surface-2) 6px 12px); cursor: default; }
+/* Separadores no computador: sem partir o nome em duas linhas */
+.tabs button { white-space: nowrap; }
+@media (min-width: 761px) and (max-width: 1360px) {
+  .tabs { gap: 0; }
+  .tabs button { padding-left: 8px; padding-right: 8px; }
+  .brand small { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+}

@@ -180,6 +180,21 @@ export interface Atividade {
   sala?: string;
 }
 
+/** Uma reunião (conselho de turma, departamento, ...). */
+export interface Reuniao {
+  id: string;
+  data: ISODate;
+  /** "HH:MM" */
+  hora?: string;
+  /** Fim, se se souber. */
+  fim?: string;
+  turma?: string;
+  titulo: string;
+  local?: string;
+  /** Ficheiro de onde veio. */
+  origem?: string;
+}
+
 /** Um bloco do horário semanal (uma aula, uma reunião, ...). */
 export interface Bloco {
   id: string;
@@ -224,6 +239,8 @@ export interface Estado {
   atividades?: Atividade[];
   /** Nome do docente, para o cabeçalho e os PDF (opcional). */
   docente?: string;
+  /** Reuniões (lidas do calendário da escola ou escritas à mão). */
+  reunioes?: Reuniao[];
   /** Minutos que cada tempo conta no profissional, para todas as disciplinas (e as novas). */
   minutosProfissional?: number;
   catalogo: EntradaCatalogo[];
