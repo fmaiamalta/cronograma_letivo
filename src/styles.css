@@ -882,3 +882,9 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .semana-dica { margin: -8px 0 12px; }
 .semana-col { cursor: default; }
 .semana-bloco.reuniao-bloco { cursor: pointer; }
+/* Mudar de semana com o dedo: a nova semana entra pelo lado */
+.semana.entra-da-direita { animation: entra-direita 0.22s ease-out; }
+.semana.entra-da-esquerda { animation: entra-esquerda 0.22s ease-out; }
+@keyframes entra-direita { from { transform: translateX(40px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+@keyframes entra-esquerda { from { transform: translateX(-40px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .semana.entra-da-direita, .semana.entra-da-esquerda { animation: none; } }

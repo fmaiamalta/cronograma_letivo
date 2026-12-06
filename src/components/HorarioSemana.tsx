@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, DIAS_SEMANA, uid, weekday } from '../lib/dates';
 import { pausaNoDia, type PlanoDisciplina } from '../lib/engine';
 import { ZonaZoom } from './ZonaZoom';
@@ -51,6 +51,31 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
   const [segunda, setSegunda] = useState(() => segundaDe(hoje));
   // Marcação feita no próprio horário (serviço ou reunião que é só dito): tocar num espaço livre.
   const [marcacao, setMarcacao] = useState<Reuniao | null>(null);
+  // Telemóvel: deslizar o dedo para o lado muda de semana (as setas continuam).
+  const grelha = useRef<HTMLDivElement>(null);
+  const [entrada, setEntrada] = useState<'' | 'da-direita' | 'da-esquerda'>('');
+  useEffect(() => {
+    const el = grelha.current;
+    if (!telemovel || !el) return;
+    let ini: { x: number; y: number; t: number } | null = null;
+    const comeca = (e: TouchEvent) => { ini = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; };
+    const acaba = (e: TouchEvent) => {
+      if (!ini || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - ini.x;
+      const dy = e.changedTouches[0].clientY - ini.y;
+      const rapido = Date.now() - ini.t < 700;
+      ini = null;
+      // Com zoom, o dedo serve para deslizar dentro do quadro, não para mudar de semana.
+      const zona = el.closest('.zona-zoom') as HTMLElement | null;
+      if (zona && zona.scrollWidth > zona.clientWidth + 2) return;
+      if (!rapido || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      setSegunda((s) => addDays(s, dx < 0 ? 7 : -7));
+      setEntrada(dx < 0 ? 'da-direita' : 'da-esquerda');
+    };
+    el.addEventListener('touchstart', comeca, { passive: true });
+    el.addEventListener('touchend', acaba, { passive: true });
+    return () => { el.removeEventListener('touchstart', comeca); el.removeEventListener('touchend', acaba); };
+  }, [telemovel, blocos.length, segunda]);
   const turmasApp = [...new Set(estado.disciplinas.map((d) => d.turma).filter(Boolean))].sort();
   const novaMarcacao = (data: ISODate, ev: React.MouseEvent<HTMLDivElement>) => {
     if (ev.target !== ev.currentTarget) return;
@@ -163,7 +188,7 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
 
       <ZonaZoom ativa={telemovel}>
       {blocos.length > 0 && (
-        <div className="semana" style={{ ['--dias' as string]: dias }}>
+        <div className={'semana' + (entrada ? ` entra-${entrada}` : '')} ref={grelha} key={segunda} onAnimationEnd={() => setEntrada('')} style={{ ['--dias' as string]: dias }}>
           <div className="semana-cab">
             <span />
             {datas.map((d) => (
