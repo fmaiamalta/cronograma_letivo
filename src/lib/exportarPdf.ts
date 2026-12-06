@@ -1,7 +1,7 @@
 import type { jsPDF } from 'jspdf';
 import { fimDoMes, limitesDoCronograma, quebrasDe, trocos } from '../components/Gantt';
 import { addDays, diffDays, fmtShort, MESES, todayISO } from './dates';
-import { dadoDoTotal, quantidade, type PlanoDisciplina } from './engine';
+import { dadoDoTotal, pausaNoDia, quantidade, type PlanoDisciplina } from './engine';
 import { blocosDoEstado, ehAula, faixas, minutos, nomeTurmas, semAulaNoBloco, sigla } from './horario';
 import { ehGeral, ENSINOS, ensinoDe, type Estado, type ISODate } from './types';
 
@@ -338,8 +338,12 @@ export async function pdfHorario(e: Estado, planos: PlanoDisciplina[], segunda: 
   const blocos = blocosDoEstado(e);
   const lado = faixas(blocos);
   const nDias = blocos.some((b) => b.dia === 5) ? 6 : 5;
-  const ini = blocos.length ? Math.min(...blocos.map((b) => Math.floor(minutos(b.inicio) / 60) * 60)) : 8 * 60;
-  const fim = blocos.length ? Math.max(...blocos.map((b) => Math.ceil(minutos(b.fim) / 60) * 60)) : 18 * 60;
+  // As horas da grelha cobrem as aulas e as reuniões da semana.
+  const horasR = (e.reunioes ?? []).filter((r) => r.hora && r.data >= segunda && r.data <= addDays(segunda, 5))
+    .flatMap((r) => [minutos(r.hora!), r.fim ? minutos(r.fim) : minutos(r.hora!) + 60]);
+  const marcas = [...blocos.flatMap((b) => [minutos(b.inicio), minutos(b.fim)]), ...horasR];
+  const ini = marcas.length ? Math.floor(Math.min(...marcas) / 60) * 60 : 8 * 60;
+  const fim = marcas.length ? Math.ceil(Math.max(...marcas) / 60) * 60 : 18 * 60;
   const topo = 30;
   const altura = A - 14 - topo;
   const mm = altura / (fim - ini);
@@ -361,7 +365,7 @@ export async function pdfHorario(e: Estado, planos: PlanoDisciplina[], segunda: 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(20, 20, 20);
-    doc.text(`${DIAS_EXTENSO[i]} ${Number(data.slice(8, 10))}`, xh + col * i + col / 2, topo - 3, { align: 'center' });
+    doc.text(`${DIAS_EXTENSO[i]} ${Number(data.slice(8, 10))}`, xh + col * i + col / 2, topo - 4, { align: 'center' });
   }
   // Horas e linhas
   doc.setFont('helvetica', 'normal');
@@ -379,9 +383,43 @@ export async function pdfHorario(e: Estado, planos: PlanoDisciplina[], segunda: 
   const moduloNoDia = (dId: string, data: ISODate) =>
     planos.find((p) => p.disciplina.id === dId)?.modulos.find((m) => m.sessoes.some((s) => s.data === data))?.modulo;
 
+  // Interrupção letiva ou feriado: coluna sombreada com o nome, sem aulas nem atividades.
+  for (let i = 0; i < nDias; i++) {
+    const pausa = pausaNoDia(e.calendario, addDays(segunda, i));
+    if (!pausa) continue;
+    doc.setFillColor(...FUNDO);
+    doc.rect(xh + col * i + 0.3, topo + 0.3, col - 0.6, altura - 0.6, 'F');
+    // O nome vai no cabeçalho do dia, para não tapar as reuniões.
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...CINZA);
+    doc.text(caber(doc, pausa, col - 4), xh + col * i + col / 2, topo - 0.6, { align: 'center' });
+  }
+  // Reuniões marcadas nesta semana (1 h se não se souber o fim).
+  for (const r of e.reunioes ?? []) {
+    if (!r.hora || r.data < segunda || r.data > addDays(segunda, nDias - 1)) continue;
+    const dia = Math.round((Date.parse(r.data) - Date.parse(segunda)) / 86_400_000);
+    const fimR = r.fim ?? `${String(Math.floor(minutos(r.hora) / 60) + 1).padStart(2, '0')}:${r.hora.slice(3)}`;
+    const by = topo + (minutos(r.hora) - ini) * mm + 0.4;
+    const bh = (minutos(fimR) - minutos(r.hora)) * mm - 0.8;
+    const bx = xh + col * dia + 0.6;
+    doc.setFillColor(...claro([27, 107, 122], 0.85));
+    doc.roundedRect(bx, by, col - 1.2, bh, 0.8, 0.8, 'F');
+    doc.setFillColor(27, 107, 122);
+    doc.rect(bx, by, 1, bh, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(20, 20, 20);
+    doc.text('Reunião', bx + 2, by + 3.4);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...CINZA);
+    doc.text(caber(doc, [r.turma, r.local].filter(Boolean).join(' · '), col - 4), bx + 2, by + 6.3);
+  }
   for (const b of blocos) {
     if (b.dia >= nDias) continue;
     const data = addDays(segunda, b.dia);
+    if (pausaNoDia(e.calendario, data)) continue;
     const d = e.disciplinas.find((x) => x.id === b.disciplinaId);
     const sa = semAulaNoBloco(e, blocos, b, data);
     const mod = d && !sa ? moduloNoDia(d.id, data) : undefined;

@@ -870,3 +870,8 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
   .tabs button { padding-left: 8px; padding-right: 8px; }
   .brand small { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 }
+.semana-col.em-pausa { background: var(--break); }
+.semana-pausa { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; pointer-events: none; }
+.semana-pausa span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.04em; color: var(--break-text); text-transform: uppercase; }
+.semana-dia-pausa { font-style: normal; font-size: 0.68rem; font-weight: 600; color: var(--break-text); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.semana-dia.hoje .semana-dia-pausa { color: inherit; }

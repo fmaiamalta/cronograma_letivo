@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { addDays, DIAS_SEMANA, uid, weekday } from '../lib/dates';
-import type { PlanoDisciplina } from '../lib/engine';
+import { pausaNoDia, type PlanoDisciplina } from '../lib/engine';
 import { ZonaZoom } from './ZonaZoom';
 import { blocosDoEstado, ehAula, faixas, semAulaNoBloco, minutos, nomeTurmas, sigla, somarMinutos } from '../lib/horario';
 import { MOTIVOS_AUSENCIA, type Ausencia, type Bloco, type Estado, type ISODate } from '../lib/types';
@@ -52,7 +52,9 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
   const reunioesSemana = (estado.reunioes ?? [])
     .filter((r) => r.hora && r.data >= segunda && r.data <= addDays(segunda, 5))
     .map((r): Bloco => ({ id: `r:${r.id}`, dia: weekday(r.data), inicio: r.hora!, fim: r.fim ?? somarMinutos(r.hora!, 60), titulo: r.titulo, turmas: r.turma ? [r.turma] : [], sala: r.local }));
-  const lado = faixas([...blocos, ...reunioesSemana]);
+  // Lado a lado só com o que se vê: nos dias de interrupção ou feriado não há aulas.
+  const visiveisSemana = blocos.filter((b) => !pausaNoDia(estado.calendario, addDays(segunda, b.dia)));
+  const lado = faixas([...visiveisSemana, ...reunioesSemana]);
   // Aula tocada: dia, hora, turma e sala (como no horário da escola).
   const [detalhe, setDetalhe] = useState<{ bloco: Bloco; data: ISODate } | null>(null);
   // "Não houve aula", no cartão da aula.
@@ -147,6 +149,7 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
               <span key={d} className={'semana-dia' + (d === hoje ? ' hoje' : '')}>
                 <small>{DIAS_SEMANA[weekday(d)]}</small>
                 <strong>{Number(d.slice(8, 10))}</strong>
+                {pausaNoDia(estado.calendario, d) && <em className="semana-dia-pausa">{pausaNoDia(estado.calendario, d)}</em>}
               </span>
             ))}
           </div>
@@ -158,10 +161,12 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
             </div>
             {datas.map((data, i) => {
               const passado = data < hoje;
+              // Interrupção letiva ou feriado: sem aulas nem atividades da semana (as reuniões marcadas ficam).
+              const pausa = pausaNoDia(estado.calendario, data);
               return (
-                <div key={data} className={'semana-col' + (data === hoje ? ' hoje' : '')}>
+                <div key={data} className={'semana-col' + (data === hoje ? ' hoje' : '') + (pausa ? ' em-pausa' : '')}>
                   {horas.map((m) => <div key={m} className="semana-linha" style={{ top: (m - inicioMin) * pxMin }} />)}
-                  {blocos.filter((b) => b.dia === i).map((b) => {
+                  {blocos.filter((b) => b.dia === i && !pausa).map((b) => {
                     const d = ligacao.get(b.id);
                     const sa = semAula(b, data);
                     // Conta como aula (sumário numerado): não se risca, só se assinala.

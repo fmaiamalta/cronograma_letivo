@@ -171,3 +171,11 @@ export function dadoDoTotal(dados: number, total: number, d: Disciplina, cal: Pi
   if (ehGeral(d)) return `${dados} de ${total} tempos`;
   return `${quantidade(dados, d, cal)} (${dados} ${dados === 1 ? 'tempo' : 'tempos'}) de ${quantidade(total, d, cal)}`;
 }
+
+/** Nome da interrupção letiva ou do feriado nesse dia (sem aulas para ninguém), ou null. */
+export function pausaNoDia(cal: CalendarioEscolar, data: ISODate): string | null {
+  const i = cal.interrupcoes.find((x) => inRange(data, x.inicio, x.fim));
+  if (i) return i.nome;
+  const f = cal.feriados.find((x) => x.data === data);
+  return f ? f.nome : null;
+}
