@@ -875,3 +875,10 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .semana-pausa span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.04em; color: var(--break-text); text-transform: uppercase; }
 .semana-dia-pausa { font-style: normal; font-size: 0.68rem; font-weight: 600; color: var(--break-text); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .semana-dia.hoje .semana-dia-pausa { color: inherit; }
+.agenda-filtro { margin: 0 0 12px; }
+.etiqueta-servico { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; color: #fff; background: #8a5a9e; vertical-align: 1px; }
+.reuniao.servico .reuniao-hora { color: #8a5a9e; }
+.semana-bloco.reuniao-bloco.servico { border-left-color: #8a5a9e; background: repeating-linear-gradient(45deg, color-mix(in srgb, #8a5a9e 16%, var(--surface-2)) 0 6px, var(--surface-2) 6px 12px); }
+.semana-dica { margin: -8px 0 12px; }
+.semana-col { cursor: default; }
+.semana-bloco.reuniao-bloco { cursor: pointer; }

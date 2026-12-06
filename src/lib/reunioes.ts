@@ -268,3 +268,54 @@ export function lerReunioesTabela(itens: ItemPDF[], tracos: Traco[], turmas: str
   }
   return out.sort((a, b) => a.data.localeCompare(b.data) || (a.hora ?? '').localeCompare(b.hora ?? ''));
 }
+
+// ---- Escala de serviço (vigilâncias, secretariado, ...) ----
+// As escalas listam professores, não turmas: procura-se o nome do docente da
+// app. Leitura geral, por linhas (afina-se com o documento da escola).
+
+const SERVICOS: [RegExp, string][] = [
+  [/vigil/i, 'Vigilância'],
+  [/secretariado/i, 'Secretariado de exames'],
+  [/coadjuv/i, 'Coadjuvação'],
+  [/substitui/i, 'Substituição'],
+  [/biblioteca/i, 'Biblioteca'],
+  [/apoio/i, 'Apoio'],
+  [/permanência|permanencia/i, 'Permanência'],
+];
+
+/** Formas do nome a procurar: "Filipe João Malta" → nome completo, "Filipe Malta", "F. Malta". */
+export function formasDoNome(nome: string): RegExp[] {
+  const p = semAcentos(nome).split(/\s+/).filter((x) => x.length > 1 && !/^(de|da|do|dos|das|e)$/.test(x));
+  if (p.length < 2) return p.length ? [new RegExp(`\\b${p[0]}\\b`)] : [];
+  const [primeiro, ultimo] = [p[0], p[p.length - 1]];
+  return [
+    new RegExp(`\\b${primeiro}\\b.*\\b${ultimo}\\b`),
+    new RegExp(`\\b${primeiro[0]}\\.?\\s+(?:\\w\\.?\\s+)*${ultimo}\\b`),
+    new RegExp(`\\b${ultimo}\\b,?\\s+${primeiro}\\b`),
+  ];
+}
+
+/** Marcações de serviço do docente: linhas com o nome, com a data e a hora da linha (ou das anteriores). */
+export function lerEscala(linhas: string[], docente: string, anoInicial: number, origem?: string): Reuniao[] {
+  const formas = formasDoNome(docente);
+  if (!formas.length) return [];
+  const out: Reuniao[] = [];
+  let dataAtual: ISODate | undefined;
+  let horaAtual: string | undefined;
+  let fimAtual: string | undefined;
+  let servicoAtual = 'Serviço';
+  let localAtual: string | undefined;
+  for (const linha of linhas) {
+    const t = semAcentos(linha);
+    const datas = datasNaLinha(linha, anoInicial);
+    const horas = horasNaLinha(linha);
+    const serv = SERVICOS.find(([re]) => re.test(linha))?.[1];
+    if (datas.length) dataAtual = datas[0].data;
+    if (horas.length) { horaAtual = horas[0].hora; fimAtual = horas[1]?.hora; }
+    if (serv) servicoAtual = serv;
+    localAtual = localNaLinha(linha) ?? localAtual;
+    if (!formas.some((re) => re.test(t)) || !dataAtual) continue;
+    out.push({ id: uid(), data: dataAtual, hora: horaAtual, fim: fimAtual, titulo: servicoAtual, local: localNaLinha(linha) ?? localAtual, origem, tipo: 'servico', funcao: /suplente/i.test(linha) ? 'Suplente' : undefined });
+  }
+  return out.sort((a, b) => a.data.localeCompare(b.data) || (a.hora ?? '').localeCompare(b.hora ?? ''));
+}

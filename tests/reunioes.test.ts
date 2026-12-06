@@ -85,3 +85,27 @@ describe('título em todas as páginas', async () => {
     expect(l.map((r) => `${r.turma} ${r.titulo}`)).toEqual(['10M Conselho de turma de avaliação', 'D9A Conselho de turma de avaliação']);
   });
 });
+
+describe('escala de serviço (pelo nome do docente)', async () => {
+  const { lerEscala } = await import('../src/lib/reunioes');
+  it('encontra o docente pelo nome completo ou abreviado, com a data e a hora do grupo', () => {
+    const linhas = [
+      'Escala de vigilâncias – Exames nacionais',
+      '18/06/2027 9h30 – 12h00 Sala B.1.03',
+      'Ana Santos',
+      'Filipe João Carqueijeiro Malta',
+      '21/06/2027 14h00 Sala B.1.04',
+      'F. Malta (suplente)',
+      'Rui Costa',
+    ];
+    const r = lerEscala(linhas, 'Filipe Malta', 2026, 'escala.pdf');
+    expect(r.map((x) => `${x.data} ${x.hora}-${x.fim ?? ''} ${x.titulo} ${x.local ?? ''} ${x.funcao ?? ''}`.trim())).toEqual([
+      '2027-06-18 09:30-12:00 Vigilância Sala B.1.03',
+      '2027-06-21 14:00- Vigilância Sala B.1.04 Suplente',
+    ]);
+    expect(r.every((x) => x.tipo === 'servico')).toBe(true);
+  });
+  it('sem nome do docente, não lê nada', () => {
+    expect(lerEscala(['18/06 Filipe Malta'], '', 2026)).toEqual([]);
+  });
+});

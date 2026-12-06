@@ -32,7 +32,7 @@ type Separador = 'cronograma' | 'semana' | 'reunioes' | 'horario' | 'semaulas' |
 const SEPARADORES: { id: Separador; nome: string; Icone: () => JSX.Element }[] = [
   { id: 'cronograma', nome: 'Cronograma', Icone: IconTimeline },
   { id: 'semana', nome: 'Horário', Icone: IconClock },
-  { id: 'reunioes', nome: 'Reuniões', Icone: IconReuniao },
+  { id: 'reunioes', nome: 'Agenda', Icone: IconReuniao },
   { id: 'horario', nome: 'Disciplinas', Icone: IconList },
   { id: 'semaulas', nome: 'Sem aulas', Icone: IconSemAula },
   { id: 'tarefas', nome: 'Tarefas', Icone: IconCheck },

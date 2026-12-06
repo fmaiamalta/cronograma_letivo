@@ -193,6 +193,10 @@ export interface Reuniao {
   local?: string;
   /** Ficheiro de onde veio. */
   origem?: string;
+  /** Reunião (sem valor) ou serviço da escala (vigilância, secretariado, ...). */
+  tipo?: 'reuniao' | 'servico';
+  /** Serviço: a função, se a escala a disser (ex.: vigilante, suplente). */
+  funcao?: string;
 }
 
 /** Um bloco do horário semanal (uma aula, uma reunião, ...). */

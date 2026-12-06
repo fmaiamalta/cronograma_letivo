@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { addDays, DIAS_SEMANA, uid, weekday } from '../lib/dates';
 import { pausaNoDia, type PlanoDisciplina } from '../lib/engine';
 import { ZonaZoom } from './ZonaZoom';
-import { blocosDoEstado, ehAula, faixas, semAulaNoBloco, minutos, nomeTurmas, sigla, somarMinutos } from '../lib/horario';
-import { MOTIVOS_AUSENCIA, type Ausencia, type Bloco, type Estado, type ISODate } from '../lib/types';
+import { ReuniaoForm } from './ReunioesView';
+import { blocosDoEstado, ehAula, faixas, horasDosTempos, semAulaNoBloco, minutos, nomeTurmas, sigla, somarMinutos } from '../lib/horario';
+import { MOTIVOS_AUSENCIA, type Ausencia, type Bloco, type Estado, type ISODate, type Reuniao } from '../lib/types';
 import { EscolherMotivo, nomeDoMotivo } from './Ausencias';
 
 interface Props {
@@ -48,10 +49,30 @@ function intervaloCurto(seg: ISODate, dias: number): string {
 export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAbrir, onIrDisciplinas, onExportar }: Props) {
   const blocos = useMemo(() => blocosDoEstado(estado), [estado]);
   const [segunda, setSegunda] = useState(() => segundaDe(hoje));
+  // Marcação feita no próprio horário (serviço ou reunião que é só dito): tocar num espaço livre.
+  const [marcacao, setMarcacao] = useState<Reuniao | null>(null);
+  const turmasApp = [...new Set(estado.disciplinas.map((d) => d.turma).filter(Boolean))].sort();
+  const novaMarcacao = (data: ISODate, ev: React.MouseEvent<HTMLDivElement>) => {
+    if (ev.target !== ev.currentTarget) return;
+    const y = ev.clientY - ev.currentTarget.getBoundingClientRect().top;
+    const m = inicioMin + y / pxMin;
+    // Encaixa na hora de início de tempo mais próxima antes do toque (ou na meia hora).
+    const tempos = horasDosTempos(estado).map(minutos).filter((h) => h <= m);
+    const ini = tempos.length && m - tempos[tempos.length - 1] < 60 ? tempos[tempos.length - 1] : Math.floor(m / 30) * 30;
+    const hh = `${String(Math.floor(ini / 60)).padStart(2, '0')}:${String(ini % 60).padStart(2, '0')}`;
+    setMarcacao({ id: uid(), data, hora: hh, fim: somarMinutos(hh, estado.calendario.minutosPorTempo), titulo: 'Vigilância', tipo: 'servico' });
+  };
+  const gravarMarcacao = (r: Reuniao) => {
+    atualizar((e) => {
+      const l = e.reunioes ?? [];
+      return { ...e, reunioes: l.some((x) => x.id === r.id) ? l.map((x) => (x.id === r.id ? r : x)) : [...l, r] };
+    });
+    setMarcacao(null);
+  };
   // Reuniões desta semana com hora: entram na grelha como blocos (1 h se não se souber o fim).
   const reunioesSemana = (estado.reunioes ?? [])
     .filter((r) => r.hora && r.data >= segunda && r.data <= addDays(segunda, 5))
-    .map((r): Bloco => ({ id: `r:${r.id}`, dia: weekday(r.data), inicio: r.hora!, fim: r.fim ?? somarMinutos(r.hora!, 60), titulo: r.titulo, turmas: r.turma ? [r.turma] : [], sala: r.local }));
+    .map((r): Bloco & { servico?: boolean } => ({ id: `r:${r.id}`, dia: weekday(r.data), inicio: r.hora!, fim: r.fim ?? somarMinutos(r.hora!, 60), titulo: r.titulo, turmas: r.turma ? [r.turma] : [], sala: r.local, servico: r.tipo === 'servico' }));
   // Lado a lado só com o que se vê: nos dias de interrupção ou feriado não há aulas.
   const visiveisSemana = blocos.filter((b) => !pausaNoDia(estado.calendario, addDays(segunda, b.dia)));
   const lado = faixas([...visiveisSemana, ...reunioesSemana]);
@@ -164,7 +185,7 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
               // Interrupção letiva ou feriado: sem aulas nem atividades da semana (as reuniões marcadas ficam).
               const pausa = pausaNoDia(estado.calendario, data);
               return (
-                <div key={data} className={'semana-col' + (data === hoje ? ' hoje' : '') + (pausa ? ' em-pausa' : '')}>
+                <div key={data} className={'semana-col' + (data === hoje ? ' hoje' : '') + (pausa ? ' em-pausa' : '')} onClick={(ev) => novaMarcacao(data, ev)}>
                   {horas.map((m) => <div key={m} className="semana-linha" style={{ top: (m - inicioMin) * pxMin }} />)}
                   {blocos.filter((b) => b.dia === i && !pausa).map((b) => {
                     const d = ligacao.get(b.id);
@@ -204,10 +225,11 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
                   {reunioesSemana.filter((r) => r.dia === i).map((r) => {
                     const { faixa, n } = lado.get(r.id) ?? { faixa: 0, n: 1 };
                     return (
-                      <div key={r.id} className={'semana-bloco reuniao-bloco' + (passado ? ' passado' : '')}
+                      <div key={r.id} className={'semana-bloco reuniao-bloco' + (r.servico ? ' servico' : '') + (passado ? ' passado' : '')} role="button"
+                        onClick={(ev) => { ev.stopPropagation(); const orig = (estado.reunioes ?? []).find((x) => `r:${x.id}` === r.id); if (orig) setMarcacao(orig); }}
                         style={{ top: (minutos(r.inicio) - inicioMin) * pxMin, height: (minutos(r.fim) - minutos(r.inicio)) * pxMin - 3, left: `calc(${(faixa / n) * 100}% + 2px)`, right: `calc(${((n - faixa - 1) / n) * 100}% + 2px)` }}
                         title={`${r.inicio}–${r.fim} ${r.titulo}${r.turmas[0] ? ` · ${r.turmas[0]}` : ''}${r.sala ? ` · ${r.sala}` : ''}`}>
-                        <span className="sb-nome">Reunião</span>
+                        <span className="sb-nome">{r.servico ? r.titulo : 'Reunião'}</span>
                         {r.turmas[0] && <span className="sb-sub">{r.turmas[0]}</span>}
                         {r.sala && <span className="sb-sub">{r.sala}</span>}
                       </div>
@@ -222,6 +244,12 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
       )}
 
       </ZonaZoom>
+      {blocos.length > 0 && <p className="small muted semana-dica">Tocar num espaço livre: marcar um serviço ou uma reunião.</p>}
+
+      {marcacao && (
+        <ReuniaoForm inicial={marcacao} turmas={turmasApp} onGravar={gravarMarcacao} onFechar={() => setMarcacao(null)}
+          onApagar={(estado.reunioes ?? []).some((x) => x.id === marcacao.id) ? () => { atualizar((e) => ({ ...e, reunioes: (e.reunioes ?? []).filter((x) => x.id !== marcacao.id) })); setMarcacao(null); } : undefined} />
+      )}
 
       {detalhe && (() => {
         const { bloco: b, data } = detalhe;
