@@ -153,8 +153,12 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
   const maxDesvio = Math.max(0, largura - visivel);
   const desvio = useRef(0);
   const porFixar = useRef<{ dia: number; fx: number } | null>(null);
+  // Valores atuais para os gestos: os ouvintes ficam ligados durante toda a pinça
+  // (se fossem religados a cada passo do zoom, o gesto perdia-se e o zoom andava aos saltos).
+  const vivo = useRef({ pxDia, maxDesvio, onZoom });
+  vivo.current = { pxDia, maxDesvio, onZoom };
   const aplicarDesvio = (v: number) => {
-    desvio.current = Math.min(Math.max(v, 0), maxDesvio);
+    desvio.current = Math.min(Math.max(v, 0), vivo.current.maxDesvio);
     scroller.current?.style.setProperty('--desvio', `${desvio.current}px`);
   };
 
@@ -181,16 +185,19 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
     type G = { modo: 'talvez' | 'arrasto' | 'vertical' | 'pinca'; x0: number; y0: number; o0: number; d0: number; px0: number };
     let g: G | null = null;
     let safari = false;
+    let quadro = 0;
+    let pendente = 0;
     const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    // Um redesenho por quadro do ecrã, com o valor mais recente.
     const pinca = (escala: number, fxPagina: number, px0: number, o0: number) => {
       const fx = fxPagina - r0();
-      const novo = Math.min(Math.max(px0 * escala, 1), 40);
+      pendente = Math.min(Math.max(px0 * escala, 1), 40);
       porFixar.current = { dia: (o0 + fx) / px0, fx };
-      onZoom?.(novo);
+      if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; vivo.current.onZoom?.(pendente); });
     };
     const comeca = (e: TouchEvent) => {
-      if (e.touches.length === 2) g = { modo: 'pinca', x0: 0, y0: 0, o0: desvio.current, d0: dist(e.touches), px0: pxDia };
-      else if (e.touches.length === 1) g = { modo: 'talvez', x0: e.touches[0].clientX, y0: e.touches[0].clientY, o0: desvio.current, d0: 0, px0: pxDia };
+      if (e.touches.length === 2) g = { modo: 'pinca', x0: 0, y0: 0, o0: desvio.current, d0: dist(e.touches), px0: vivo.current.pxDia };
+      else if (e.touches.length === 1) g = { modo: 'talvez', x0: e.touches[0].clientX, y0: e.touches[0].clientY, o0: desvio.current, d0: 0, px0: vivo.current.pxDia };
     };
     const mexe = (e: TouchEvent) => {
       if (!g) return;
@@ -207,7 +214,7 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
     const acaba = (e: TouchEvent) => { if (e.touches.length === 0) g = null; };
     type GS = Event & { scale: number; clientX: number };
     let gs: { o0: number; px0: number } | null = null;
-    const gInicio = (e: Event) => { e.preventDefault(); safari = true; gs = { o0: desvio.current, px0: pxDia }; };
+    const gInicio = (e: Event) => { e.preventDefault(); safari = true; gs = { o0: desvio.current, px0: vivo.current.pxDia }; };
     const gMuda = (e: Event) => { e.preventDefault(); if (gs) pinca((e as GS).scale, (e as GS).clientX, gs.px0, gs.o0); };
     const gFim = (e: Event) => { e.preventDefault(); gs = null; };
     // Trackpad / rato: deslizar para o lado.
@@ -227,9 +234,10 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
       el.removeEventListener('gesturechange', gMuda);
       el.removeEventListener('gestureend', gFim);
       el.removeEventListener('wheel', roda);
+      cancelAnimationFrame(quadro);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toque, pxDia, maxDesvio, LARGURA_ROTULO]);
+  }, [toque, LARGURA_ROTULO]);
 
   if (!planos.length) return null;
 
