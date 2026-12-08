@@ -3,7 +3,7 @@ import { DIAS_SEMANA, fmtLong, uid } from '../lib/dates';
 import { codigoVisivel, diferencasDoCatalogo, entradaDoModulo, entradaParaModulo, juntarCatalogo, normalizarCodigo, pesquisarModulos, procurarCodigo } from '../lib/catalog';
 import { limitesDisciplina, quantidade, temposDoModulo, type PlanoDisciplina } from '../lib/engine';
 import { CORES } from '../lib/presets';
-import { atividadesDe, aulasDe, aulasNasAtividades, passarADisciplina, blocosDoEstado, fimDaAula, horasDosTempos, lerHoras, minutos, somarMinutos, temposDasAulas } from '../lib/horario';
+import { atividadesDe, aulasDe, aulasNasAtividades, disciplinasDaTurma, juntarADisciplina, passarADisciplina, blocosDoEstado, fimDaAula, horasDosTempos, lerHoras, minutos, somarMinutos, temposDasAulas } from '../lib/horario';
 import { ANOS, COMPONENTES, ehGeral, minutosDe, minutosNovaDisciplina, type Atividade, type Aula, ENSINOS, ensinoDe, type Ano, type Disciplina, type Ensino, type EntradaCatalogo, type Estado, type Modulo, type PeriodoTurma } from '../lib/types';
 import { DisciplinaPicker, type Escolha } from './DisciplinaPicker';
 import { ImportarHorario } from './ImportarHorario';
@@ -487,18 +487,27 @@ function OutrasAtividades({ estado, atualizar }: { estado: Estado; atualizar: Pr
       <p className="muted small">Horas no horário que não são aulas: Equipa TIC, apoio, reuniões.</p>
       {aulas.length > 0 && (
         <div className="aviso-aulas">
-          <p><strong>Aulas sem disciplina.</strong> Cada uma passa a disciplina com as aulas (dia, hora e sala). Os módulos acrescentam-se depois.</p>
+          <p><strong>Aulas sem disciplina.</strong> Juntar a uma disciplina da mesma turma ou criar uma nova, com as aulas (dia, hora e sala). Os módulos acrescentam-se depois.</p>
           <ul>
             {aulas.map((g) => (
               <li key={g.nome}>
                 <span>{g.turma} | {g.titulo} <small className="muted">({g.n} {g.n === 1 ? 'tempo' : 'tempos'})</small></span>
-                <button className="btn" onClick={() => atualizar((e) => passarADisciplina(e, g.nome))}>Criar disciplina</button>
+                <span className="row">
+                  {disciplinasDaTurma(estado, g.turma).map((d) => (
+                    <button key={d.id} className="btn primary" onClick={() => atualizar((e) => juntarADisciplina(e, g.nome, d.id))}>Juntar a {d.turma} | {d.nome}</button>
+                  ))}
+                  <button className="btn" onClick={() => atualizar((e) => passarADisciplina(e, g.nome))}>Criar disciplina</button>
+                </span>
               </li>
             ))}
           </ul>
-          {aulas.length > 1 && (
-            <button className="btn primary" onClick={() => atualizar((e) => aulas.reduce((x, g) => passarADisciplina(x, g.nome), e))}>Criar todas ({aulas.length})</button>
-          )}
+          {(() => {
+            // "Criar todas" só para as turmas sem disciplina: as outras escolhem-se uma a uma.
+            const novas = aulas.filter((g) => !disciplinasDaTurma(estado, g.turma).length);
+            return novas.length > 1 && (
+              <button className="btn primary" onClick={() => atualizar((e) => novas.reduce((x, g) => passarADisciplina(x, g.nome), e))}>Criar as {novas.length} de turmas sem disciplina</button>
+            );
+          })()}
         </div>
       )}
       {lista.map((a) => (

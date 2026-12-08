@@ -1,7 +1,7 @@
 import { uid, weekday } from './dates';
 import { motivoSemAula } from './engine';
 import { CORES } from './presets';
-import { COMPONENTES, ehGeral, ensinoDe, minutosNovaDisciplina, type Ano, type Atividade, type Ausencia, type Aula, type Bloco, type Disciplina, type Ensino, type Estado } from './types';
+import { COMPONENTES, ehGeral, ensinoDe, minutosDe, minutosNovaDisciplina, type Ano, type Atividade, type Ausencia, type Aula, type Bloco, type Disciplina, type Ensino, type Estado } from './types';
 
 // Horário semanal: leitura do .ics (ex.: inforarios.pt) e ligação de cada
 // bloco à disciplina do cronograma, para os tempos por dia saírem daqui.
@@ -395,6 +395,31 @@ export function aulasNasAtividades(e: Pick<Estado, 'horario' | 'disciplinas' | '
   return [...out.values()];
 }
 
+const chaveTurma = (t: string) => t.replace(/\W/g, '').toLowerCase();
+
+/** Disciplinas já existentes da mesma turma (para juntar as aulas em vez de criar outra). */
+export function disciplinasDaTurma(e: Pick<Estado, 'disciplinas'>, turma: string): Disciplina[] {
+  return e.disciplinas.filter((d) => chaveTurma(d.turma) === chaveTurma(turma));
+}
+
+/** Junta as aulas das atividades com este nome a uma disciplina que já existe (e tira-as das atividades). */
+export function juntarADisciplina(e: Estado, nome: string, disciplinaId: string): Estado {
+  const d = e.disciplinas.find((x) => x.id === disciplinaId);
+  const g = aulasNasAtividades(e).find((x) => x.nome === nome);
+  if (!d || !g) return e;
+  const todas = atividadesDe(e);
+  const blocos: Bloco[] = todas.filter((a) => a.nome === nome).map((a) => ({ id: a.id, dia: a.dia, inicio: a.inicio, fim: a.fim, titulo: g.titulo, turmas: [g.turma], sala: a.sala }));
+  const novas = aulasDosBlocos(blocos, minutosDe(d, e.calendario), e.calendario.horasTempos ?? []);
+  const atuais = aulasDe(d, e);
+  // Uma aula que já lá está (mesmo dia e hora) não se repete.
+  const aulas = [...atuais, ...novas.filter((n) => !atuais.some((a) => a.dia === n.dia && a.inicio === n.inicio))].sort((a, b) => a.dia - b.dia || a.inicio.localeCompare(b.inicio));
+  return {
+    ...e,
+    disciplinas: e.disciplinas.map((x) => (x.id === d.id ? { ...x, aulas, tempos: temposDasAulas(aulas) ?? x.tempos } : x)),
+    atividades: todas.filter((a) => a.nome !== nome),
+  };
+}
+
 /** Cria uma disciplina com as aulas das atividades com este nome (e tira-as das atividades). */
 export function passarADisciplina(e: Estado, nome: string): Estado {
   const g = aulasNasAtividades(e).find((x) => x.nome === nome);
@@ -403,7 +428,7 @@ export function passarADisciplina(e: Estado, nome: string): Estado {
   const minhas = todas.filter((a) => a.nome === nome);
   const ano = Math.min(12, Math.max(5, Number(g.turma.match(/\d+/)?.[0] ?? 10))) as Ano;
   // Turma que já tem disciplinas do profissional: é do profissional; senão, básico ou secundário pelo ano.
-  const prof = e.disciplinas.some((d) => d.turma.replace(/\W/g, '').toLowerCase() === g.turma.replace(/\W/g, '').toLowerCase() && ensinoDe(d) === 'profissional');
+  const prof = disciplinasDaTurma(e, g.turma).some((d) => ensinoDe(d) === 'profissional');
   const ensino: Ensino = ano <= 9 ? 'basico' : prof ? 'profissional' : 'secundario';
   const componente = ensino === 'secundario' ? 'especifica' : COMPONENTES.find((c) => c.ensino === ensino)!.id;
   const dur = e.calendario.minutosPorTempo;

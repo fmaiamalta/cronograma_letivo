@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aulasNasAtividades, passarADisciplina } from '../src/lib/horario';
+import { aulasNasAtividades, juntarADisciplina, passarADisciplina } from '../src/lib/horario';
 import { estadoInicial } from '../src/lib/presets';
 import type { Atividade, Estado } from '../src/lib/types';
 
@@ -31,5 +31,25 @@ describe('passar atividades a disciplina', () => {
     expect(r.atividades?.map((a) => a.nome)).toEqual(['Equipa TIC', 'Tecnologias da Informação e da Comunicação · 10M', 'Tecnologias da Informação e da Comunicação · D9A']);
     expect(passarADisciplina(e, 'Tecnologias da Informação e da Comunicação · 10M').disciplinas[1].ensino).toBe('profissional');
     expect(passarADisciplina(e, 'Tecnologias da Informação e da Comunicação · D9A').disciplinas[1]).toMatchObject({ ano: 9, ensino: 'basico' });
+  });
+});
+
+describe('juntar atividades a uma disciplina', () => {
+  it('acrescenta as aulas sem repetir as que já lá estão', () => {
+    const e: Estado = {
+      ...estadoInicial(),
+      disciplinas: [{ id: 'si', turma: '10M', nome: 'Sistemas de Informação', ano: 10, componente: 'tecnologica', cor: '#000', tempos: [0, 0, 0, 2, 0, 0, 0], diasSemAula: [], modulos: [], aulas: [{ id: 'x', dia: 3, inicio: '10:25', tempos: 2 }] }],
+      atividades: [
+        at('Tecnologias da Informação e da Comunicação · 10M', 0, '10:25', '11:15', 'F103'),
+        at('Tecnologias da Informação e da Comunicação · 10M', 0, '11:25', '12:15', 'F103'),
+        at('Tecnologias da Informação e da Comunicação · 10M', 3, '10:25', '11:15'),
+        at('Equipa TIC', 1, '11:25', '12:15'),
+      ],
+    };
+    const r = juntarADisciplina(e, 'Tecnologias da Informação e da Comunicação · 10M', 'si');
+    expect(r.disciplinas).toHaveLength(1);
+    expect(r.disciplinas[0].aulas?.map((a) => `${a.dia} ${a.inicio} ${a.tempos}`)).toEqual(['0 10:25 2', '3 10:25 2']);
+    expect(r.disciplinas[0].tempos).toEqual([2, 0, 0, 2, 0, 0, 0]);
+    expect(r.atividades?.map((a) => a.nome)).toEqual(['Equipa TIC']);
   });
 });
