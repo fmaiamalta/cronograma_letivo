@@ -66,10 +66,12 @@ export async function gravar(e: Estado, anterior: string | undefined): Promise<s
   const userId = s.session?.user.id;
   if (!userId) throw new Error('Sessão terminada. Entrar outra vez.');
   const atualizado = new Date().toISOString();
+  // Sem versão conhecida, só cria a linha: nunca escreve por cima do que a conta já tem.
   const q = anterior
     ? nuvem().from('cronogramas').update({ dados: e, atualizado }).eq('user_id', userId).eq('atualizado', anterior)
-    : nuvem().from('cronogramas').upsert({ user_id: userId, dados: e, atualizado });
+    : nuvem().from('cronogramas').insert({ user_id: userId, dados: e, atualizado });
   const { data, error } = await q.select('atualizado');
+  if (error && (error as { code?: string }).code === '23505') return 'conflito';
   if (error) throw erro(error);
   if (!data?.length) return 'conflito';
   return (data[0] as { atualizado: string }).atualizado;

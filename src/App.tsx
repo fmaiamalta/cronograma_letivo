@@ -24,6 +24,8 @@ import { gistDoTexto, gravarSync, lerSync, obter, publicar, type ConfigSync } fr
 import { nuvemConfigurada } from './lib/nuvem';
 import { aplicarPacote, codificar, descodificar } from './lib/transfer';
 import { useNuvem } from './lib/useNuvem';
+import { copiaDiaria, guardarCopia } from './lib/copias';
+import { CopiasDialog } from './components/CopiasDialog';
 import { aplicarMinutosProfissional, ehGeral, ensinoDe, minutosDe, type CalendarioEscolar, type Modulo } from './lib/types';
 
 // 'semana' é a grelha do horário; 'horario' ficou com as disciplinas (o nome antigo do separador).
@@ -193,6 +195,7 @@ export default function App() {
   };
 
   const carregarExemplo = () => {
+    guardarCopia(estado, 'Antes do exemplo');
     atualizar((e) => ({ ...e, ...exemplo() }));
     setSep('cronograma');
   };
@@ -210,7 +213,7 @@ export default function App() {
     try {
       const e = validarEstado(JSON.parse(await file.text()));
       if (!e) throw new Error('formato desconhecido');
-      if (confirm('Substituir todos os dados pelos do ficheiro?')) setEstado(e);
+      if (confirm('Substituir todos os dados pelos do ficheiro?')) { guardarCopia(estado, 'Antes de importar um ficheiro'); setEstado(e); }
     } catch (err) {
       alert(`Ficheiro inválido: ${(err as Error).message}`);
     }
@@ -227,6 +230,10 @@ export default function App() {
 
   // ---- Conta (e-mail): os mesmos dados em todos os aparelhos ----
   const conta = useNuvem(estado, setEstado);
+  const [copias, setCopias] = useState(false);
+  // Uma cópia por dia, com o que o aparelho tem ao abrir (antes de receber da conta).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => copiaDiaria(estado), []);
 
   // ---- Sincronização automática antiga por Gist (computador → telemóvel) ----
   // Fica parada quando há conta, para haver uma só fonte de dados.
@@ -356,6 +363,7 @@ export default function App() {
                 <button onClick={() => setTransfer('enviar')}>Enviar link (manual)</button>
               </>
             )}
+            <button onClick={() => setCopias(true)}>Cópias deste aparelho</button>
             <button onClick={exportar}>Exportar cópia (.json)</button>
             <label>
               Importar cópia
@@ -516,6 +524,12 @@ export default function App() {
           onGravar={gravarTarefa}
           onApagar={formTarefa.inicial ? () => apagarTarefa(formTarefa.inicial!) : undefined}
           onFechar={() => setFormTarefa(null)}
+        />
+      )}
+      {copias && (
+        <CopiasDialog
+          onFechar={() => setCopias(false)}
+          onRepor={(e) => { guardarCopia(estado, 'Antes de repor uma cópia'); setEstado(e); setCopias(false); }}
         />
       )}
       {transfer === 'conta' && (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { emailAtual, fundir, gravar, ler, nuvemConfigurada, sair } from './nuvem';
 import type { Estado } from './types';
+import { guardarCopia } from './copias';
 
 const CHAVE_LOCAL = 'cronograma.nuvem';
 
@@ -64,6 +65,7 @@ export function useNuvem(estado: Estado, setEstado: (e: Estado) => void) {
     if (!r) return false;
     if (r.atualizado !== mem.current.versao) {
       const novo = fundir(estadoRef.current, r.dados);
+      if (JSON.stringify(novo.disciplinas) !== JSON.stringify(estadoRef.current.disciplinas)) guardarCopia(estadoRef.current, 'Antes de receber da conta');
       // Fica marcado como igual à conta; se a junção mudou algo (tarefas feitas aqui), grava a seguir.
       mem.current = { versao: r.atualizado, assinatura: assinatura(r.dados) };
       gravarMemoria(mem.current);
@@ -103,16 +105,20 @@ export function useNuvem(estado: Estado, setEstado: (e: Estado) => void) {
   /** Depois de entrar: se a conta já tem dados, valem esses; senão, sobe os deste aparelho. */
   const aposEntrar = useCallback(async () => {
     const em = await emailAtual();
-    setEmail(em);
     const r = await ler();
     if (r && r.dados.disciplinas?.length) {
+      guardarCopia(estadoRef.current, 'Antes de entrar na conta');
+      const novo = fundir(estadoRef.current, r.dados);
       mem.current = { versao: r.atualizado, assinatura: assinatura(r.dados) };
-      setEstado(fundir(estadoRef.current, r.dados));
+      estadoRef.current = novo;
+      setEstado(novo);
     } else {
       const v = await gravar(estadoRef.current, r?.atualizado);
       if (v !== 'conflito') marcar(v, estadoRef.current);
     }
     gravarMemoria(mem.current);
+    // Só agora: com o e-mail ligado, a sincronização automática arranca, já com a versão da conta.
+    setEmail(em);
     setInfo({ ultimo: new Date().toISOString() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setEstado]);
