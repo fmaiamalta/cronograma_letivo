@@ -888,3 +888,16 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 @keyframes entra-direita { from { transform: translateX(40px); opacity: 0.3; } to { transform: none; opacity: 1; } }
 @keyframes entra-esquerda { from { transform: translateX(-40px); opacity: 0.3; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .semana.entra-da-direita, .semana.entra-da-esquerda { animation: none; } }
+/* Tablet: só as barras deslizam (arrastar ou pinça); a coluna dos nomes fica fixa */
+.gantt.toque { overflow-x: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.gantt.toque .gantt-track, .gantt.toque .gantt-overlay { width: var(--visivel) !important; overflow: hidden; }
+.gantt.toque .gantt-track > *, .gantt.toque .gantt-overlay > * { translate: calc(-1 * var(--desvio, 0px)) 0; }
+.gantt.toque .gantt-label { position: relative; left: auto; }
+/* Safari ignora flex dentro de botões: nome e linhas em bloco, cortados com "..." */
+.gantt-label { overflow: hidden; }
+.gantt-mod > span, .gantt-mod > small { display: block; max-width: 100%; }
+/* Tablet de pé (761–1100 px): cabeçalho compacto, separadores com o ícone por cima */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .topbar .brand small, .topbar .brand strong { display: none; }
+  .tabs button { flex-direction: column; gap: 2px; font-size: 0.72rem; padding: 4px 6px; }
+}

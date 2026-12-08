@@ -98,10 +98,11 @@ export default function App() {
   }, []);
 
   useEffect(() => gravarPreferencia('cronograma.zoom', pxDia), [pxDia]);
-  // No telemóvel, a página nunca aumenta com os dedos: cabeçalho, títulos e
-  // separadores ficam iguais; só os quadros (com ZonaZoom) se aproximam.
+  // No telemóvel e no tablet, a página nunca aumenta com os dedos: cabeçalho,
+  // títulos e separadores ficam iguais; só os quadros se aproximam.
+  const toque = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
   useEffect(() => {
-    if (!telemovel) return;
+    if (!telemovel && !toque) return;
     const meta = document.querySelector('meta[name="viewport"]');
     const antes = meta?.getAttribute('content') ?? '';
     meta?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover');
@@ -113,7 +114,7 @@ export default function App() {
       document.removeEventListener('gesturestart', impedir);
       document.removeEventListener('gesturechange', impedir);
     };
-  }, [telemovel]);
+  }, [telemovel, toque]);
   useEffect(() => gravarPreferencia('cronograma.vistaTel', vistaTel === 'lista' ? 1 : 0), [vistaTel]);
 
   // Disciplinas com aulas (dia e hora): os tempos por dia saem daí.
@@ -409,7 +410,7 @@ export default function App() {
                   </select>
                   <div className="zoom" role="group" aria-label="Zoom">
                     <button className="icon-btn" onClick={() => setPxDia((z) => Math.max(1.5, z - 1))} aria-label="Afastar">−</button>
-                    <button className="icon-btn" onClick={() => setPxDia((z) => Math.min(12, z + 1))} aria-label="Aproximar">+</button>
+                    <button className="icon-btn" onClick={() => setPxDia((z) => Math.min(40, z + 1))} aria-label="Aproximar">+</button>
                   </div>
                   <button className="btn" onClick={() => setExportar('cronograma')}>Exportar PDF</button>
                 </div>
@@ -450,6 +451,7 @@ export default function App() {
                   ausencias={estado.ausencias ?? []}
                 hoje={hoje}
                 pxDia={pxDia}
+                onZoom={setPxDia}
                 onAbrir={(d, m) => setAberto({ d, m })}
               />
             )}

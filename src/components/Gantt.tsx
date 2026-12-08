@@ -11,6 +11,8 @@ interface Props {
   ausencias: Ausencia[];
   hoje: ISODate;
   pxDia: number;
+  /** Tablet: zoom com os dedos (novo valor de pixels por dia). */
+  onZoom?: (px: number) => void;
   onAbrir: (disciplinaId: string, moduloId: string) => void;
 }
 
@@ -107,7 +109,7 @@ function etiquetasTrocos(lista: [ISODate, ISODate][], x: (d: ISODate) => number,
   });
 }
 
-export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausencias: ausenciasTodas, hoje, pxDia: pxZoom, onAbrir }: Props) {
+export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausencias: ausenciasTodas, hoje, pxDia: pxZoom, onZoom, onAbrir }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [LARGURA_ROTULO, setRotulo] = useState(larguraRotulo);
   useEffect(() => {
@@ -143,20 +145,97 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
 
   const hojeVisivel = hoje >= inicio && hoje <= fim;
 
+  // Tablet (ecrã de toque): os nomes ficam numa coluna fixa e só as barras andam,
+  // arrastadas com o dedo; a pinça aproxima e afasta. (No Safari, "sticky" a
+  // deslizar para o lado não segura a coluna dos nomes.)
+  const toque = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const visivel = Math.max(0, disponivel - LARGURA_ROTULO - 2);
+  const maxDesvio = Math.max(0, largura - visivel);
+  const desvio = useRef(0);
+  const porFixar = useRef<{ dia: number; fx: number } | null>(null);
+  const aplicarDesvio = (v: number) => {
+    desvio.current = Math.min(Math.max(v, 0), maxDesvio);
+    scroller.current?.style.setProperty('--desvio', `${desvio.current}px`);
+  };
+
   useEffect(() => {
     const el = scroller.current;
-    if (!el || !hojeVisivel) return;
+    if (!el) return;
+    if (toque) {
+      // Depois de uma pinça, o dia que estava entre os dedos fica no mesmo sítio.
+      if (porFixar.current) { aplicarDesvio(porFixar.current.dia * pxDia - porFixar.current.fx); porFixar.current = null; return; }
+      if (hojeVisivel) aplicarDesvio(x(hoje) - visivel / 3); else aplicarDesvio(desvio.current);
+      return;
+    }
+    if (!hojeVisivel) return;
     // Deixa o dia de hoje a um terço da zona visível das barras.
     el.scrollLeft = Math.max(0, x(hoje) - (el.clientWidth - LARGURA_ROTULO) / 3);
     // Só ao abrir e quando muda o zoom.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pxDia, LARGURA_ROTULO]);
+  }, [pxDia, LARGURA_ROTULO, toque, visivel]);
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !toque) return;
+    const r0 = () => el.getBoundingClientRect().left + LARGURA_ROTULO;
+    type G = { modo: 'talvez' | 'arrasto' | 'vertical' | 'pinca'; x0: number; y0: number; o0: number; d0: number; px0: number };
+    let g: G | null = null;
+    let safari = false;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const pinca = (escala: number, fxPagina: number, px0: number, o0: number) => {
+      const fx = fxPagina - r0();
+      const novo = Math.min(Math.max(px0 * escala, 1), 40);
+      porFixar.current = { dia: (o0 + fx) / px0, fx };
+      onZoom?.(novo);
+    };
+    const comeca = (e: TouchEvent) => {
+      if (e.touches.length === 2) g = { modo: 'pinca', x0: 0, y0: 0, o0: desvio.current, d0: dist(e.touches), px0: pxDia };
+      else if (e.touches.length === 1) g = { modo: 'talvez', x0: e.touches[0].clientX, y0: e.touches[0].clientY, o0: desvio.current, d0: 0, px0: pxDia };
+    };
+    const mexe = (e: TouchEvent) => {
+      if (!g) return;
+      if (g.modo === 'pinca' && e.touches.length === 2) {
+        e.preventDefault();
+        if (!safari) pinca(dist(e.touches) / g.d0, (e.touches[0].clientX + e.touches[1].clientX) / 2, g.px0, g.o0);
+        return;
+      }
+      if (e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - g.x0, dy = e.touches[0].clientY - g.y0;
+      if (g.modo === 'talvez' && Math.abs(dx) + Math.abs(dy) > 8) g.modo = Math.abs(dx) > Math.abs(dy) ? 'arrasto' : 'vertical';
+      if (g.modo === 'arrasto') { e.preventDefault(); aplicarDesvio(g.o0 - dx); }
+    };
+    const acaba = (e: TouchEvent) => { if (e.touches.length === 0) g = null; };
+    type GS = Event & { scale: number; clientX: number };
+    let gs: { o0: number; px0: number } | null = null;
+    const gInicio = (e: Event) => { e.preventDefault(); safari = true; gs = { o0: desvio.current, px0: pxDia }; };
+    const gMuda = (e: Event) => { e.preventDefault(); if (gs) pinca((e as GS).scale, (e as GS).clientX, gs.px0, gs.o0); };
+    const gFim = (e: Event) => { e.preventDefault(); gs = null; };
+    // Trackpad / rato: deslizar para o lado.
+    const roda = (e: WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); aplicarDesvio(desvio.current + e.deltaX); } };
+    el.addEventListener('touchstart', comeca, { passive: true });
+    el.addEventListener('touchmove', mexe, { passive: false });
+    el.addEventListener('touchend', acaba);
+    el.addEventListener('gesturestart', gInicio, { passive: false });
+    el.addEventListener('gesturechange', gMuda, { passive: false });
+    el.addEventListener('gestureend', gFim, { passive: false });
+    el.addEventListener('wheel', roda, { passive: false });
+    return () => {
+      el.removeEventListener('touchstart', comeca);
+      el.removeEventListener('touchmove', mexe);
+      el.removeEventListener('touchend', acaba);
+      el.removeEventListener('gesturestart', gInicio);
+      el.removeEventListener('gesturechange', gMuda);
+      el.removeEventListener('gestureend', gFim);
+      el.removeEventListener('wheel', roda);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toque, pxDia, maxDesvio, LARGURA_ROTULO]);
 
   if (!planos.length) return null;
 
   return (
-    <div className="gantt" ref={scroller} style={{ ['--rotulo' as string]: `${LARGURA_ROTULO}px` }}>
-      <div className="gantt-inner" style={{ width: LARGURA_ROTULO + largura }}>
+    <div className={'gantt' + (toque ? ' toque' : '')} ref={scroller} style={{ ['--rotulo' as string]: `${LARGURA_ROTULO}px`, ['--visivel' as string]: `${visivel}px` }}>
+      <div className="gantt-inner" style={{ width: toque ? LARGURA_ROTULO + visivel : LARGURA_ROTULO + largura }}>
         <div className="gantt-head">
           <div className="gantt-label gantt-corner">{calendario.anoLetivo}</div>
           <div className="gantt-track" style={{ width: largura }}>
