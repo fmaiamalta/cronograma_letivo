@@ -373,7 +373,7 @@ export default function App() {
                 <button onClick={() => setTransfer('enviar')}>Enviar link (manual)</button>
               </>
             )}
-            <button onClick={() => setCopias(true)}>Cópias deste aparelho</button>
+            <button onClick={() => setCopias(true)}>Cópias e versões anteriores</button>
             <button onClick={exportar}>Exportar cópia (.json)</button>
             <label>
               Importar cópia
@@ -538,6 +538,7 @@ export default function App() {
       )}
       {copias && (
         <CopiasDialog
+          comConta={!!conta.email}
           onFechar={() => setCopias(false)}
           onRepor={(e) => { guardarCopia(estado, 'Antes de repor uma cópia'); setEstado(e); setCopias(false); }}
         />

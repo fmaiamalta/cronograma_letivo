@@ -77,6 +77,19 @@ export async function gravar(e: Estado, anterior: string | undefined): Promise<s
   return (data[0] as { atualizado: string }).atualizado;
 }
 
+/** Versões anteriores guardadas na conta (tabela de histórico), as mais recentes primeiro. */
+export async function lerHistorico(): Promise<{ id: number; guardado: string; atualizado: string }[]> {
+  const { data, error } = await nuvem().from('cronogramas_historico').select('id, guardado, atualizado').order('id', { ascending: false }).limit(100);
+  if (error) throw erro(error);
+  return (data ?? []) as { id: number; guardado: string; atualizado: string }[];
+}
+
+export async function lerVersao(id: number): Promise<Estado | null> {
+  const { data, error } = await nuvem().from('cronogramas_historico').select('dados').eq('id', id).maybeSingle();
+  if (error) throw erro(error);
+  return data ? migrarDiasSemAula((data as { dados: Estado }).dados) : null;
+}
+
 /**
  * Junta o que veio da conta com o deste aparelho: vale o da conta, mas uma
  * tarefa marcada como feita aqui continua feita.
