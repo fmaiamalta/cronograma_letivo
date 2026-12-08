@@ -1,7 +1,7 @@
 import { uid, weekday } from './dates';
 import { motivoSemAula } from './engine';
 import { CORES } from './presets';
-import { COMPONENTES, ehGeral, minutosNovaDisciplina, type Ano, type Atividade, type Ausencia, type Aula, type Bloco, type Disciplina, type Ensino, type Estado } from './types';
+import { COMPONENTES, ehGeral, ensinoDe, minutosNovaDisciplina, type Ano, type Atividade, type Ausencia, type Aula, type Bloco, type Disciplina, type Ensino, type Estado } from './types';
 
 // Horário semanal: leitura do .ics (ex.: inforarios.pt) e ligação de cada
 // bloco à disciplina do cronograma, para os tempos por dia saírem daqui.
@@ -380,4 +380,49 @@ function contaNoBloco(e: Estado, blocos: Bloco[], b: Bloco, data: string): { mot
     return { motivo: a.nome, ausencia: a, conta: true };
   }
   return null;
+}
+
+/** Atividades que são aulas de uma turma ("Aplicações Informáticas B · 12C"), agrupadas por nome. */
+export function aulasNasAtividades(e: Pick<Estado, 'horario' | 'disciplinas' | 'atividades'>): { nome: string; titulo: string; turma: string; n: number }[] {
+  const out = new Map<string, { nome: string; titulo: string; turma: string; n: number }>();
+  for (const a of atividadesDe(e)) {
+    const m = a.nome.match(/^(.+?)\s+·\s+(\S.*)$/);
+    if (!m) continue;
+    const g = out.get(a.nome) ?? { nome: a.nome, titulo: m[1].trim(), turma: m[2].trim(), n: 0 };
+    g.n++;
+    out.set(a.nome, g);
+  }
+  return [...out.values()];
+}
+
+/** Cria uma disciplina com as aulas das atividades com este nome (e tira-as das atividades). */
+export function passarADisciplina(e: Estado, nome: string): Estado {
+  const g = aulasNasAtividades(e).find((x) => x.nome === nome);
+  if (!g) return e;
+  const todas = atividadesDe(e);
+  const minhas = todas.filter((a) => a.nome === nome);
+  const ano = Math.min(12, Math.max(5, Number(g.turma.match(/\d+/)?.[0] ?? 10))) as Ano;
+  // Turma que já tem disciplinas do profissional: é do profissional; senão, básico ou secundário pelo ano.
+  const prof = e.disciplinas.some((d) => d.turma.replace(/\W/g, '').toLowerCase() === g.turma.replace(/\W/g, '').toLowerCase() && ensinoDe(d) === 'profissional');
+  const ensino: Ensino = ano <= 9 ? 'basico' : prof ? 'profissional' : 'secundario';
+  const componente = ensino === 'secundario' ? 'especifica' : COMPONENTES.find((c) => c.ensino === ensino)!.id;
+  const dur = e.calendario.minutosPorTempo;
+  const horas = e.calendario.horasTempos ?? [];
+  const blocos: Bloco[] = minhas.map((a) => ({ id: a.id, dia: a.dia, inicio: a.inicio, fim: a.fim, titulo: g.titulo, turmas: [g.turma], sala: a.sala }));
+  const aulas = aulasDosBlocos(blocos, dur, horas);
+  const d: Disciplina = {
+    id: uid(),
+    turma: g.turma,
+    nome: g.titulo,
+    ano,
+    ensino,
+    componente,
+    cor: CORES[e.disciplinas.length % CORES.length],
+    tempos: temposDasAulas(aulas) ?? [0, 0, 0, 0, 0, 0, 0],
+    diasSemAula: [],
+    modulos: [],
+    aulas,
+    ...(ensino === 'profissional' ? { minutosPorTempo: minutosNovaDisciplina(e) } : {}),
+  };
+  return { ...e, disciplinas: [...e.disciplinas, d], atividades: todas.filter((a) => a.nome !== nome) };
 }

@@ -3,7 +3,7 @@ import { DIAS_SEMANA, fmtLong, uid } from '../lib/dates';
 import { codigoVisivel, diferencasDoCatalogo, entradaDoModulo, entradaParaModulo, juntarCatalogo, normalizarCodigo, pesquisarModulos, procurarCodigo } from '../lib/catalog';
 import { limitesDisciplina, quantidade, temposDoModulo, type PlanoDisciplina } from '../lib/engine';
 import { CORES } from '../lib/presets';
-import { atividadesDe, aulasDe, blocosDoEstado, fimDaAula, horasDosTempos, lerHoras, minutos, somarMinutos, temposDasAulas } from '../lib/horario';
+import { atividadesDe, aulasDe, aulasNasAtividades, passarADisciplina, blocosDoEstado, fimDaAula, horasDosTempos, lerHoras, minutos, somarMinutos, temposDasAulas } from '../lib/horario';
 import { ANOS, COMPONENTES, ehGeral, minutosDe, minutosNovaDisciplina, type Atividade, type Aula, ENSINOS, ensinoDe, type Ano, type Disciplina, type Ensino, type EntradaCatalogo, type Estado, type Modulo, type PeriodoTurma } from '../lib/types';
 import { DisciplinaPicker, type Escolha } from './DisciplinaPicker';
 import { ImportarHorario } from './ImportarHorario';
@@ -480,10 +480,27 @@ function OutrasAtividades({ estado, atualizar }: { estado: Estado; atualizar: Pr
       ? { id: uid(), nome: '', dia: (ult.dia + 1) % 5, inicio: ult.inicio, fim: ult.fim }
       : { id: uid(), nome: '', dia: 0, inicio: '08:15', fim: somarMinutos('08:15', estado.calendario.minutosPorTempo) }]);
   };
+  const aulas = aulasNasAtividades(estado);
   return (
     <section className="card plain">
       <h2>Outras atividades</h2>
       <p className="muted small">Horas no horário que não são aulas: Equipa TIC, apoio, reuniões.</p>
+      {aulas.length > 0 && (
+        <div className="aviso-aulas">
+          <p><strong>Aulas sem disciplina.</strong> Cada uma passa a disciplina com as aulas (dia, hora e sala). Os módulos acrescentam-se depois.</p>
+          <ul>
+            {aulas.map((g) => (
+              <li key={g.nome}>
+                <span>{g.turma} | {g.titulo} <small className="muted">({g.n} {g.n === 1 ? 'tempo' : 'tempos'})</small></span>
+                <button className="btn" onClick={() => atualizar((e) => passarADisciplina(e, g.nome))}>Criar disciplina</button>
+              </li>
+            ))}
+          </ul>
+          {aulas.length > 1 && (
+            <button className="btn primary" onClick={() => atualizar((e) => aulas.reduce((x, g) => passarADisciplina(x, g.nome), e))}>Criar todas ({aulas.length})</button>
+          )}
+        </div>
+      )}
       {lista.map((a) => (
         <div key={a.id} className="atividade-linha">
           <input value={a.nome} placeholder="Equipa TIC" onChange={(e) => mudar(a.id, { nome: e.target.value })} aria-label="Nome" />

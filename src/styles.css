@@ -907,3 +907,9 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .copias li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line, #3334); border-radius: 10px; }
 .copias li > div { flex: 1; min-width: 0; display: grid; }
 .copias small { opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Outras atividades: aulas que passam a disciplina */
+.aviso-aulas { border: 1px solid var(--accent, #5bb); border-radius: 10px; padding: 10px 12px; margin: 8px 0 14px; }
+.aviso-aulas p { margin: 0 0 8px; }
+.aviso-aulas ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.aviso-aulas li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
