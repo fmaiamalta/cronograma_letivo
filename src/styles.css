@@ -166,7 +166,7 @@ label.btn.primary { color: var(--accent-text); }
 .empty { text-align: center; padding: 40px 16px; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface); }
 .empty .row { justify-content: center; flex-wrap: wrap; }
 
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; overflow: clip; }
 .card.plain { padding: 16px; }
 .card.highlight { border-color: var(--accent); }
 .card-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; }
@@ -914,3 +914,12 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .aviso-aulas ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .aviso-aulas li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .aviso-aulas li .row { flex-wrap: wrap; justify-content: flex-end; }
+
+/* Títulos fixos: só a informação desliza. */
+.card.aberta { border-color: var(--cor, var(--accent)); }
+.card.aberta > .card-head {
+  position: sticky; top: var(--altura-topo, 64px); z-index: 8;
+  background: var(--surface); border-bottom: 1px solid var(--border); border-left: 5px solid var(--cor, var(--accent));
+}
+.gantt-row-group { position: sticky; top: 66px; z-index: 5; }
+.gantt-vazia small { color: var(--muted); font-style: italic; }

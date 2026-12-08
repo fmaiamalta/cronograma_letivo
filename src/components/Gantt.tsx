@@ -320,6 +320,15 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
                   </div>
                   <div className="gantt-track" style={{ width: largura }} />
                 </div>}
+                {p.modulos.length === 0 && (
+                  <div className="gantt-row">
+                    <div className="gantt-label gantt-mod gantt-vazia">
+                      {geral && <span className="mod-name"><strong>{d.turma} | {d.nome}</strong></span>}
+                      <small>Sem módulos: acrescentar em Disciplinas.</small>
+                    </div>
+                    <div className="gantt-track" style={{ width: largura }} />
+                  </div>
+                )}
                 {p.modulos.map((pm) => {
                   const m = pm.modulo;
                   const pct = pm.totalTempos ? Math.round((pm.dados / pm.totalTempos) * 100) : 0;

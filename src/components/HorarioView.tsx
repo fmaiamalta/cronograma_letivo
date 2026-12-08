@@ -93,7 +93,7 @@ export function HorarioView({ estado, planos, temposHorario, aberta, setAberta, 
         const aberto = aberta === d.id;
         const semanal = (temposHorario.get(d.id) ?? d.tempos).reduce((a, b) => a + b, 0);
         return (
-          <article key={d.id} className="card" style={{ ['--cor' as string]: d.cor }}>
+          <article key={d.id} className={'card' + (aberto ? ' aberta' : '')} style={{ ['--cor' as string]: d.cor }}>
             <header className="card-head" onClick={() => setAberta(aberto ? null : d.id)}>
               <span className="swatch" />
               <div className="grow">

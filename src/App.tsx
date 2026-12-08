@@ -230,6 +230,16 @@ export default function App() {
 
   // ---- Conta (e-mail): os mesmos dados em todos os aparelhos ----
   const conta = useNuvem(estado, setEstado);
+  // Altura da barra de cima: os títulos fixos (disciplina aberta) ficam logo abaixo dela.
+  useEffect(() => {
+    const barra = document.querySelector<HTMLElement>('.topbar');
+    if (!barra) return;
+    const medir = () => document.documentElement.style.setProperty('--altura-topo', `${barra.offsetHeight}px`);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(barra);
+    return () => ro.disconnect();
+  }, []);
   const [copias, setCopias] = useState(false);
   // Uma cópia por dia, com o que o aparelho tem ao abrir (antes de receber da conta).
   // eslint-disable-next-line react-hooks/exhaustive-deps
