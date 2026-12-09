@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { addDays, diffDays, fmtLong, fmtShort, MESES } from '../lib/dates';
+import { addDays, diffDays, fmtLong, fmtShort, MESES, weekday } from '../lib/dates';
 import { dadoDoTotal, quantidade, type PlanoDisciplina, type PlanoModulo } from '../lib/engine';
 import type { Ausencia, CalendarioEscolar, ISODate, PeriodoTurma } from '../lib/types';
 import { COMPONENTES, ehGeral, ENSINOS, ensinoDe, tiraODia } from '../lib/types';
@@ -133,6 +133,23 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
     ro.observe(el);
     return () => ro.disconnect();
   }, [planos.length > 0]);
+  // Altura: o cronograma ocupa o resto do ecrã; só o conteúdo dele desliza, a página fica parada.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const ajustar = () => {
+      const topo = el.getBoundingClientRect().top + window.scrollY;
+      el.style.maxHeight = `${Math.max(320, window.innerHeight - topo - 44)}px`;
+      // O que ainda sobrar por baixo (legenda, créditos) tira-se à altura do cronograma.
+      const sobra = document.documentElement.scrollHeight - window.innerHeight;
+      if (sobra > 0) el.style.maxHeight = `${Math.max(320, el.clientHeight - sobra)}px`;
+    };
+    ajustar();
+    window.addEventListener('resize', ajustar);
+    const ro = new ResizeObserver(ajustar);
+    if (el.parentElement) ro.observe(el.parentElement);
+    return () => { window.removeEventListener('resize', ajustar); ro.disconnect(); };
+  }, [planos.length > 0]);
   const pxDia = Math.max(pxZoom, (disponivel - LARGURA_ROTULO - 2) / dias);
   const largura = dias * pxDia;
   const x = (iso: ISODate) => diffDays(inicio, iso) * pxDia;
@@ -145,10 +162,23 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
 
   const hojeVisivel = hoje >= inicio && hoje <= fim;
 
+  // Dias no cabeçalho: com zoom, todos os dias úteis; mais apertado, só as segundas-feiras.
+  const modoDias = pxDia >= 16 ? 'todos' : pxDia >= 4 ? 'segundas' : null;
+  const diasCab = useMemo(() => {
+    if (!modoDias) return [];
+    const out: { iso: ISODate; n: number }[] = [];
+    for (let d = inicio; d <= fim; d = addDays(d, 1)) {
+      const w = weekday(d);
+      if (modoDias === 'todos' ? w < 5 : w === 0) out.push({ iso: d, n: Number(d.slice(8, 10)) });
+    }
+    return out;
+  }, [inicio, fim, modoDias]);
+
   // Tablet (ecrã de toque): os nomes ficam numa coluna fixa e só as barras andam,
   // arrastadas com o dedo; a pinça aproxima e afasta. (No Safari, "sticky" a
   // deslizar para o lado não segura a coluna dos nomes.)
-  const toque = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  // Em todos os aparelhos (no computador o "sticky" também tremia a deslizar para o lado).
+  const toque = true;
   const visivel = Math.max(0, disponivel - LARGURA_ROTULO - 2);
   const maxDesvio = Math.max(0, largura - visivel);
   const desvio = useRef(0);
@@ -217,8 +247,38 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
     const gInicio = (e: Event) => { e.preventDefault(); safari = true; gs = { o0: desvio.current, px0: vivo.current.pxDia }; };
     const gMuda = (e: Event) => { e.preventDefault(); if (gs) pinca((e as GS).scale, (e as GS).clientX, gs.px0, gs.o0); };
     const gFim = (e: Event) => { e.preventDefault(); gs = null; };
-    // Trackpad / rato: deslizar para o lado.
-    const roda = (e: WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); aplicarDesvio(desvio.current + e.deltaX); } };
+    // Trackpad / rato: deslizar para o lado (ou Shift + roda); pinça no trackpad (Ctrl + roda) aproxima.
+    const roda = (e: WheelEvent) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+        const px = vivo.current.pxDia;
+        const alvo = Math.min(Math.max((quadro ? pendente : px) * Math.exp(-e.deltaY / 120), 1), 40);
+        pinca(alvo / px, e.clientX, px, desvio.current);
+        return;
+      }
+      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+      if (dx) { e.preventDefault(); aplicarDesvio(desvio.current + dx); }
+    };
+    // Rato: arrastar as barras para o lado.
+    let rato: { x0: number; o0: number; mexeu: boolean } | null = null;
+    const ratoBaixo = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      const alvo = e.target as HTMLElement;
+      if (alvo.closest('button, a, input, .gantt-label')) return;
+      rato = { x0: e.clientX, o0: desvio.current, mexeu: false };
+    };
+    const ratoMexe = (e: PointerEvent) => {
+      if (!rato) return;
+      const dx = e.clientX - rato.x0;
+      if (!rato.mexeu && Math.abs(dx) < 4) return;
+      rato.mexeu = true;
+      el.classList.add('a-arrastar');
+      aplicarDesvio(rato.o0 - dx);
+    };
+    const ratoCima = () => { rato = null; el.classList.remove('a-arrastar'); };
+    el.addEventListener('pointerdown', ratoBaixo);
+    window.addEventListener('pointermove', ratoMexe);
+    window.addEventListener('pointerup', ratoCima);
     el.addEventListener('touchstart', comeca, { passive: true });
     el.addEventListener('touchmove', mexe, { passive: false });
     el.addEventListener('touchend', acaba);
@@ -234,6 +294,9 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
       el.removeEventListener('gesturechange', gMuda);
       el.removeEventListener('gestureend', gFim);
       el.removeEventListener('wheel', roda);
+      el.removeEventListener('pointerdown', ratoBaixo);
+      window.removeEventListener('pointermove', ratoMexe);
+      window.removeEventListener('pointerup', ratoCima);
       cancelAnimationFrame(quadro);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -242,7 +305,7 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
   if (!planos.length) return null;
 
   return (
-    <div className={'gantt' + (toque ? ' toque' : '')} ref={scroller} style={{ ['--rotulo' as string]: `${LARGURA_ROTULO}px`, ['--visivel' as string]: `${visivel}px` }}>
+    <div className={'gantt' + (toque ? ' toque' : '') + (modoDias ? ' com-dias' : '')} ref={scroller} style={{ ['--rotulo' as string]: `${LARGURA_ROTULO}px`, ['--visivel' as string]: `${visivel}px` }}>
       <div className="gantt-inner" style={{ width: toque ? LARGURA_ROTULO + visivel : LARGURA_ROTULO + largura }}>
         <div className="gantt-head">
           <div className="gantt-label gantt-corner">{calendario.anoLetivo}</div>
@@ -268,6 +331,9 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
                 </span>
               );
             })}
+            {diasCab.map((d) => (
+              <span key={d.iso} className={'gantt-dia' + (modoDias === 'segundas' ? ' semana' : '')} style={{ left: x(d.iso), width: modoDias === 'todos' ? pxDia : 5 * pxDia }}>{d.n}</span>
+            ))}
             {hojeVisivel && (
               <div className="gantt-today-pill" style={{ left: x(hoje) + pxDia / 2 }}>
                 Hoje {fmtShort(hoje)}

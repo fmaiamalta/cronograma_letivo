@@ -274,6 +274,23 @@ export function fimDoAno(cal: { fimPorAno: Partial<Record<Ano, ISODate>> }, ano:
  * como ausências dessa disciplina (o dia todo). Pode correr várias vezes.
  */
 export function migrarDiasSemAula(e: Estado): Estado {
+  return garantirAnual(migrarDias(e));
+}
+
+/** Ensino geral sem o "módulo" anual (ex.: criada a partir do horário): ganha-o, para aparecer no cronograma. */
+function garantirAnual(e: Estado): Estado {
+  if (!e.disciplinas.some((d) => ehGeral(d) && !d.modulos.some((m) => m.anual))) return e;
+  return {
+    ...e,
+    disciplinas: e.disciplinas.map((d) =>
+      ehGeral(d) && !d.modulos.some((m) => m.anual)
+        ? { ...d, modulos: [{ id: `anual-${d.id}`, nome: d.nome, quantidade: 0, unidade: 't' as const, anual: true, tarefas: d.modulos.flatMap((m) => m.tarefas) }] }
+        : d,
+    ),
+  };
+}
+
+function migrarDias(e: Estado): Estado {
   if (!e.disciplinas.some((d) => d.diasSemAula?.length)) return e;
   const novas: Ausencia[] = e.disciplinas.flatMap((d) =>
     (d.diasSemAula ?? []).map((data) => ({ id: `dsa-${d.id}-${data}`, nome: 'Sem aula', inicio: data, fim: data, disciplinaId: d.id })),

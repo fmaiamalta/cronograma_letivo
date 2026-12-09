@@ -27,6 +27,7 @@ describe('passar atividades a disciplina', () => {
     const r = passarADisciplina(e, 'Aplicações Informáticas B · 12C');
     const d = r.disciplinas[1];
     expect([d.turma, d.ano, d.ensino]).toEqual(['12C', 12, 'secundario']);
+    expect(d.modulos.map((m) => m.anual)).toEqual([true]);
     expect(d.aulas?.map((a) => `${a.dia} ${a.inicio} ${a.tempos} ${a.sala}`)).toEqual(['1 10:25 1 C005', '3 08:15 2 C005']);
     expect(r.atividades?.map((a) => a.nome)).toEqual(['Equipa TIC', 'Tecnologias da Informação e da Comunicação · 10M', 'Tecnologias da Informação e da Comunicação · D9A']);
     expect(passarADisciplina(e, 'Tecnologias da Informação e da Comunicação · 10M').disciplinas[1].ensino).toBe('profissional');

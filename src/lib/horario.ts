@@ -161,7 +161,7 @@ export function disciplinaDoHorario(a: { titulo: string; turmas: string[] }, n: 
     cor: CORES[n % CORES.length],
     tempos: [0, 0, 0, 0, 0, 0, 0],
     diasSemAula: [],
-    modulos: [],
+    modulos: ensino === 'profissional' ? [] : [{ id: uid(), nome: '', quantidade: 0, unidade: 't', anual: true, tarefas: [] }],
   };
 }
 
@@ -445,7 +445,7 @@ export function passarADisciplina(e: Estado, nome: string): Estado {
     cor: CORES[e.disciplinas.length % CORES.length],
     tempos: temposDasAulas(aulas) ?? [0, 0, 0, 0, 0, 0, 0],
     diasSemAula: [],
-    modulos: [],
+    modulos: ensino === 'profissional' ? [] : [{ id: uid(), nome: '', quantidade: 0, unidade: 't', anual: true, tarefas: [] }],
     aulas,
     ...(ensino === 'profissional' ? { minutosPorTempo: minutosNovaDisciplina(e) } : {}),
   };

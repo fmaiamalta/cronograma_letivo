@@ -84,7 +84,7 @@ export function ExportarDialog({ estado, planos, hoje, turma, tipo: tipoInicial,
   if (pronto && ver) return <VisorPdf pdf={pronto} onFechar={onFechar} />;
 
   return (
-    <div className="sheet-backdrop center" onClick={onFechar}>
+    <div className="sheet-backdrop center topo" onClick={onFechar}>
       <div className="dialog exportar" role="dialog" aria-modal="true" aria-label="Exportar PDF" onClick={(e) => e.stopPropagation()}>
         <h2>Exportar PDF</h2>
         {pronto ? (

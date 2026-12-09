@@ -924,3 +924,19 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 }
 .gantt-row-group { position: sticky; top: 66px; z-index: 5; }
 .gantt-vazia small { color: var(--muted); font-style: italic; }
+
+/* Janela com separadores (Exportar PDF): presa em cima, não salta ao trocar de separador. */
+.sheet-backdrop.center.topo { align-items: flex-start; padding-top: calc(16px + env(safe-area-inset-top)); }
+
+/* Cronograma: dias no cabeçalho e arrastar com o rato */
+.gantt { --cab: 66px; }
+.gantt.com-dias { --cab: 84px; }
+.gantt .gantt-head { height: var(--cab); }
+.gantt .gantt-month { height: var(--cab); }
+.gantt.com-dias .gantt-break-date { bottom: 22px; }
+.gantt-row-group { top: var(--cab); }
+.gantt-dia { position: absolute; bottom: 2px; height: 16px; display: flex; justify-content: center; align-items: center; font-size: 0.62rem; color: var(--muted); border-left: 1px solid var(--grid); pointer-events: none; }
+.gantt.toque { cursor: grab; }
+.gantt.a-arrastar { cursor: grabbing; }
+.gantt .gantt-label, .gantt button { cursor: pointer; }
+.gantt-dia.semana { justify-content: flex-start; padding-left: 3px; }
