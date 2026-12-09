@@ -954,3 +954,4 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .reuniao { border-left: 4px solid var(--cor, transparent); padding-left: 10px; }
 .reuniao .reuniao-hora { color: var(--cor, var(--accent)); }
 .task-list.tarefas li { border-left: 4px solid var(--cor, transparent); padding-left: 10px; }
+.ct-ausencia { position: absolute; top: 0; bottom: 0; min-width: 2px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--motivo) 40%, transparent) 0 3px, transparent 3px 6px); border-left: 1px solid color-mix(in srgb, var(--motivo) 70%, transparent); }

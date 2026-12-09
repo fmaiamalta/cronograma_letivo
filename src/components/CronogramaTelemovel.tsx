@@ -1,3 +1,4 @@
+import { corDoMotivo } from '../lib/cores';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, DIAS_SEMANA, diffDays, fmtShort, MESES, weekday } from '../lib/dates';
 import { dadoDoTotal, quantidade, type PlanoDisciplina, type PlanoModulo } from '../lib/engine';
@@ -222,6 +223,10 @@ export function CronogramaTelemovel({ estado, planos, hoje, vista, onAbrir }: Pr
           {meses.map((m) => <span key={m} className="ct-grelha" style={{ left: `${x(m)}%` }} />)}
           {calendario.interrupcoes.map((i) => (
             <span key={i.id} className="ct-pausa" style={{ left: `${x(i.inicio)}%`, width: `${larg(i.inicio, i.fim)}%` }} />
+          ))}
+          {/* Dias sem aulas de todas as disciplinas, com a cor do motivo (como no computador). */}
+          {(estado.ausencias ?? []).filter((a) => !a.disciplinaId && !a.conta && a.fim >= inicio && a.inicio <= fim).map((a) => (
+            <span key={a.id} className="ct-ausencia" style={{ left: `${x(a.inicio)}%`, width: `${larg(a.inicio, a.fim)}%`, ['--motivo' as string]: corDoMotivo(a.nome) }} />
           ))}
           {hojeVisivel && <span className="ct-hoje" style={{ left: `${x(hoje)}%` }} />}
         </div>
