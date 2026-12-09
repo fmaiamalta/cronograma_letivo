@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { DIAS_SEMANA, fmtLong, uid } from '../lib/dates';
 import { codigoVisivel, diferencasDoCatalogo, entradaDoModulo, entradaParaModulo, juntarCatalogo, normalizarCodigo, pesquisarModulos, procurarCodigo } from '../lib/catalog';
 import { limitesDisciplina, quantidade, temposDoModulo, type PlanoDisciplina } from '../lib/engine';
-import { CORES } from '../lib/presets';
 import { atividadesDe, aulasDe, aulasNasAtividades, disciplinasDaTurma, juntarADisciplina, passarADisciplina, blocosDoEstado, fimDaAula, horasDosTempos, lerHoras, minutos, somarMinutos, temposDasAulas } from '../lib/horario';
-import { ANOS, COMPONENTES, ehGeral, minutosDe, minutosNovaDisciplina, type Atividade, type Aula, ENSINOS, ensinoDe, type Ano, type Disciplina, type Ensino, type EntradaCatalogo, type Estado, type Modulo, type PeriodoTurma } from '../lib/types';
+import { ANOS, COMPONENTES, corLivre, ehGeral, minutosDe, minutosNovaDisciplina, type Atividade, type Aula, ENSINOS, ensinoDe, type Ano, type Disciplina, type Ensino, type EntradaCatalogo, type Estado, type Modulo, type PeriodoTurma } from '../lib/types';
 import { DisciplinaPicker, type Escolha } from './DisciplinaPicker';
 import { ImportarHorario } from './ImportarHorario';
 import { IconDown, IconTrash, IconUp } from './icons';
@@ -30,7 +29,7 @@ export function HorarioView({ estado, planos, temposHorario, aberta, setAberta, 
       nome: '',
       ano: 10,
       componente: 'tecnologica',
-      cor: CORES[estado.disciplinas.length % CORES.length],
+      cor: corLivre(estado.disciplinas),
       tempos: [0, 0, 0, 0, 0, 0, 0],
       diasSemAula: [],
       modulos: [],

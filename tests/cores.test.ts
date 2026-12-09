@@ -22,3 +22,23 @@ describe('cores e repetidas', () => {
     expect(semRepetidas(lista).map((a) => a.id)).toEqual(['1', '3', '5']);
   });
 });
+
+import { CORES, corLivre, migrarDiasSemAula } from '../src/lib/types';
+import { estadoInicial } from '../src/lib/presets';
+
+describe('cores das disciplinas', () => {
+  it('a nova fica com uma cor que ninguém usa', () => {
+    expect(corLivre([{ cor: CORES[0] }, { cor: CORES[1] }])).toBe(CORES[2]);
+  });
+  it('repetidas passam a ser diferentes, a primeira fica', () => {
+    const base = { ano: 10, componente: 'tecnologica', tempos: [0, 0, 0, 0, 0, 0, 0], diasSemAula: [], modulos: [{ id: 'm', nome: 'x', quantidade: 1, unidade: 't', tarefas: [] }] };
+    const e = { ...estadoInicial(), disciplinas: [
+      { ...base, id: 'si', turma: '10M', nome: 'SI', cor: '#5b3f8c' },
+      { ...base, id: 'a', turma: '12C', nome: 'AI', cor: '#a0522d' },
+      { ...base, id: 'd9b', turma: 'D9B', nome: 'TIC', cor: '#5B3F8C' },
+    ] } as never;
+    const r = migrarDiasSemAula(e).disciplinas;
+    expect(r[0].cor).toBe('#5b3f8c');
+    expect(new Set(r.map((d) => d.cor.toLowerCase())).size).toBe(3);
+  });
+});

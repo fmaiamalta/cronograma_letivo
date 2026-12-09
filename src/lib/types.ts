@@ -274,7 +274,28 @@ export function fimDoAno(cal: { fimPorAno: Partial<Record<Ano, ISODate>> }, ano:
  * como ausências dessa disciplina (o dia todo). Pode correr várias vezes.
  */
 export function migrarDiasSemAula(e: Estado): Estado {
-  return garantirAnual(migrarDias(e));
+  return coresDiferentes(garantirAnual(migrarDias(e)));
+}
+
+/** Cores das disciplinas: bem distintas entre si, em fundo claro e escuro. */
+export const CORES = [
+  '#a0522d', '#d9893f', '#1b6b7a', '#5aa9b8', '#2f7d4f', '#7fb98f', '#5b3f8c', '#a68fcf',
+  '#b2456e', '#6b7280', '#3d5a99', '#8c6d1f', '#9c3fa3', '#5f7f1f', '#d06a5a', '#2e8fb0',
+];
+
+/** Primeira cor da paleta que nenhuma das disciplinas usa (se estiverem todas usadas, a menos repetida). */
+export function corLivre(disciplinas: Pick<Disciplina, 'cor'>[]): string {
+  const usadas = disciplinas.map((d) => d.cor.toLowerCase());
+  return CORES.find((c) => !usadas.includes(c)) ?? [...CORES].sort((a, b) => usadas.filter((u) => u === a).length - usadas.filter((u) => u === b).length)[0];
+}
+
+/** Duas disciplinas com a mesma cor: a segunda passa a ter uma cor livre. */
+function coresDiferentes(e: Estado): Estado {
+  const cores = e.disciplinas.map((d) => d.cor.toLowerCase());
+  if (new Set(cores).size === cores.length) return e;
+  const out: Disciplina[] = [];
+  for (const d of e.disciplinas) out.push(out.some((x) => x.cor.toLowerCase() === d.cor.toLowerCase()) ? { ...d, cor: corLivre([...out, ...e.disciplinas]) } : d);
+  return { ...e, disciplinas: out };
 }
 
 /** Ensino geral sem o "módulo" anual (ex.: criada a partir do horário): ganha-o, para aparecer no cronograma. */

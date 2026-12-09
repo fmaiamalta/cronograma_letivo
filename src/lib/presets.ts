@@ -50,7 +50,8 @@ export function estadoInicial(): Estado {
   };
 }
 
-export const CORES = ['#a0522d', '#d9893f', '#1b6b7a', '#5aa9b8', '#2f7d4f', '#7fb98f', '#5b3f8c', '#a68fcf', '#b2456e', '#6b7280'];
+export { CORES } from './types';
+import { CORES } from './types';
 
 function mod(nome: string, quantidade: number, unidade: 'h' | 't', codigo?: string): Modulo {
   return { id: uid(), nome, quantidade, unidade, codigo, tarefas: [] };

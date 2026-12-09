@@ -1,7 +1,7 @@
 import { uid, weekday } from './dates';
 import { motivoSemAula } from './engine';
 import { CORES } from './presets';
-import { COMPONENTES, ehGeral, ensinoDe, minutosDe, minutosNovaDisciplina, type Ano, type Atividade, type Ausencia, type Aula, type Bloco, type Disciplina, type Ensino, type Estado } from './types';
+import { COMPONENTES, corLivre, ehGeral, ensinoDe, minutosDe, minutosNovaDisciplina, type Ano, type Atividade, type Ausencia, type Aula, type Bloco, type Disciplina, type Ensino, type Estado } from './types';
 
 // Horário semanal: leitura do .ics (ex.: inforarios.pt) e ligação de cada
 // bloco à disciplina do cronograma, para os tempos por dia saírem daqui.
@@ -323,7 +323,8 @@ export function importarHorario(e: Estado, blocos: Bloco[], criar: { titulo: str
   const novas = criar
     .map((a, i) => disciplinaDoHorario(a, e.disciplinas.length + i))
     .map((d) => (ehGeral(d) ? d : { ...d, minutosPorTempo: minutosNovaDisciplina(e) }));
-  const disciplinas = [...e.disciplinas, ...novas];
+  // Cada nova com uma cor que ainda ninguém usa.
+  const disciplinas = novas.reduce((acc, d) => [...acc, { ...d, cor: corLivre(acc) }], e.disciplinas);
   const dur = e.calendario.minutosPorTempo;
   const horas = e.calendario.horasTempos?.length ? e.calendario.horasTempos : horasDosBlocos(blocos);
   const ligados = new Map(blocos.map((b) => [b.id, disciplinaDoBloco(b, disciplinas, blocos)]));
@@ -442,7 +443,7 @@ export function passarADisciplina(e: Estado, nome: string): Estado {
     ano,
     ensino,
     componente,
-    cor: CORES[e.disciplinas.length % CORES.length],
+    cor: corLivre(e.disciplinas),
     tempos: temposDasAulas(aulas) ?? [0, 0, 0, 0, 0, 0, 0],
     diasSemAula: [],
     modulos: ensino === 'profissional' ? [] : [{ id: uid(), nome: '', quantidade: 0, unidade: 't', anual: true, tarefas: [] }],
