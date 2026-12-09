@@ -5,7 +5,7 @@ import type { Ausencia, Disciplina } from './types';
 const MOTIVOS: Record<string, string> = {
   greve: '#d64545',
   doenca: '#e0892f',
-  consulta: '#d3a72c',
+  consulta: '#b8901c',
   formacao: '#3a83c9',
   'servico oficial': '#7a5cc9',
   'visita de estudo': '#2f9e6b',

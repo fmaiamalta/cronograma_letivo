@@ -196,6 +196,8 @@ export function ReunioesView({ estado, hoje, telemovel, atualizar }: Props) {
 
 export function ReuniaoForm({ inicial, turmas, onGravar, onApagar, onFechar }: { inicial: Reuniao; turmas: string[]; onGravar: (r: Reuniao) => void; onApagar?: () => void; onFechar: () => void }) {
   const [r, setR] = useState(inicial);
+  // Turma que não é das do professor (ex.: lida de um documento): fica no campo de texto.
+  const [outraTurma, setOutraTurma] = useState(!!inicial.turma && !turmas.includes(inicial.turma));
   const set = <K extends keyof Reuniao>(k: K, v: Reuniao[K]) => setR((x) => ({ ...x, [k]: v }));
   return (
     <div className="sheet-backdrop center" onClick={onFechar}>
@@ -219,8 +221,17 @@ export function ReuniaoForm({ inicial, turmas, onGravar, onApagar, onFechar }: {
         </div>
         <div className="grid-2">
           <label>Turma
-            <input list="turmas-reuniao" value={r.turma ?? ''} onChange={(e) => set('turma', e.target.value || undefined)} placeholder="(nenhuma)" />
-            <datalist id="turmas-reuniao">{turmas.map((t) => <option key={t} value={t} />)}</datalist>
+            {/* As turmas do professor numa lista; "Outra" deixa escrever uma que não está na app. */}
+            <select value={outraTurma ? '__outra' : r.turma ?? ''} onChange={(e) => {
+              const v = e.target.value;
+              if (v === '__outra') { setOutraTurma(true); set('turma', undefined); }
+              else { setOutraTurma(false); set('turma', v || undefined); }
+            }}>
+              <option value="">(nenhuma)</option>
+              {turmas.map((t) => <option key={t} value={t}>{t}</option>)}
+              <option value="__outra">Outra…</option>
+            </select>
+            {outraTurma && <input value={r.turma ?? ''} onChange={(e) => set('turma', e.target.value || undefined)} placeholder="Turma" aria-label="Outra turma" autoFocus />}
           </label>
           <label>Local<input value={r.local ?? ''} onChange={(e) => set('local', e.target.value || undefined)} placeholder="Sala" /></label>
         </div>
