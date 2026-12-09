@@ -1,3 +1,4 @@
+import { disciplinaDaTurma } from '../lib/cores';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, DIAS_SEMANA, uid, weekday } from '../lib/dates';
 import { pausaNoDia, type PlanoDisciplina } from '../lib/engine';
@@ -252,7 +253,7 @@ export function HorarioSemana({ estado, planos, hoje, telemovel, atualizar, onAb
                     return (
                       <div key={r.id} className={'semana-bloco reuniao-bloco' + (r.servico ? ' servico' : '') + (passado ? ' passado' : '')} role="button"
                         onClick={(ev) => { ev.stopPropagation(); const orig = (estado.reunioes ?? []).find((x) => `r:${x.id}` === r.id); if (orig) setMarcacao(orig); }}
-                        style={{ top: (minutos(r.inicio) - inicioMin) * pxMin, height: (minutos(r.fim) - minutos(r.inicio)) * pxMin - 3, left: `calc(${(faixa / n) * 100}% + 2px)`, right: `calc(${((n - faixa - 1) / n) * 100}% + 2px)` }}
+                        style={{ top: (minutos(r.inicio) - inicioMin) * pxMin, height: (minutos(r.fim) - minutos(r.inicio)) * pxMin - 3, left: `calc(${(faixa / n) * 100}% + 2px)`, right: `calc(${((n - faixa - 1) / n) * 100}% + 2px)`, ['--rcor' as string]: r.servico ? undefined : disciplinaDaTurma(estado.disciplinas, r.turmas[0])?.cor }}
                         title={`${r.inicio}–${r.fim} ${r.titulo}${r.turmas[0] ? ` · ${r.turmas[0]}` : ''}${r.sala ? ` · ${r.sala}` : ''}`}>
                         <span className="sb-nome">{r.servico ? r.titulo : 'Reunião'}</span>
                         {r.turmas[0] && <span className="sb-sub">{r.turmas[0]}</span>}

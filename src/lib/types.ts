@@ -157,7 +157,7 @@ export function tiraODia(a: Ausencia, disciplinaId?: string): boolean {
   return !a.conta && (!a.disciplinaId || (a.disciplinaId === disciplinaId && !a.tempos));
 }
 
-export const MOTIVOS_AUSENCIA = ['Greve', 'Doença', 'Formação', 'Serviço oficial', 'Visita de estudo', 'Prova', 'Reunião', 'Outro'];
+export const MOTIVOS_AUSENCIA = ['Greve', 'Doença', 'Consulta', 'Formação', 'Serviço oficial', 'Visita de estudo', 'Prova', 'Reunião', 'Outro'];
 
 /** Aula semanal de uma disciplina: dia, hora de início e tempos seguidos. */
 export interface Aula {

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ausenciaRepetida, corDoMotivo, semRepetidas } from '../lib/cores';
 import { addDays, fmtLong, todayISO, uid, weekday } from '../lib/dates';
 import { limitesDisciplina, motivoSemAula } from '../lib/engine';
 import { aulasDe, temposDaDisciplina } from '../lib/horario';
@@ -34,13 +35,15 @@ export function temposPerdidos(a: Ausencia, estado: Estado): number {
 export function EscolherMotivo({ motivo, outro, onMotivo, onOutro }: { motivo: string; outro: string; onMotivo: (m: string) => void; onOutro: (t: string) => void }) {
   return (
     <>
-      <select value={motivo} onChange={(e) => onMotivo(e.target.value)} aria-label="Motivo">
+      <select value={motivo} onChange={(e) => onMotivo(e.target.value)} aria-label="Motivo" style={{ borderLeft: `6px solid ${corDoMotivo(nomeDoMotivo(motivo, outro))}` }}>
         {MOTIVOS_AUSENCIA.map((m) => <option key={m}>{m}</option>)}
       </select>
-      {motivo === 'Outro' && <input value={outro} onChange={(e) => onOutro(e.target.value)} placeholder="Consulta médica" aria-label="Qual" autoFocus />}
+      {motivo === 'Outro' && <input value={outro} onChange={(e) => onOutro(e.target.value)} placeholder="Exame nacional" aria-label="Qual" autoFocus />}
     </>
   );
 }
+
+const quandoAus = (a: Pick<Ausencia, 'inicio' | 'fim'>) => (a.inicio === a.fim ? fmtLong(a.inicio) : `${fmtLong(a.inicio)} a ${fmtLong(a.fim)}`);
 
 export function nomeDoMotivo(motivo: string, outro: string): string {
   return motivo === 'Outro' ? outro.trim() || 'Outro' : motivo;
@@ -61,6 +64,14 @@ export function Ausencias({ estado, atualizar, telemovel }: Props) {
   const [fim, setFim] = useState('');
   const [tempos, setTempos] = useState(0); // 0 = todos os desse dia
   const [conta, setConta] = useState(false);
+  const [aviso, setAviso] = useState<{ texto: string; id: string; repetida?: boolean } | null>(null);
+  // O aviso desaparece sozinho.
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 4000);
+    return () => clearTimeout(t);
+  }, [aviso]);
+  const repetidas = (estado.ausencias ?? []).length - semRepetidas(estado.ausencias ?? []).length;
 
   // Uma disciplina: só as que têm aula no dia escolhido (horário, datas da disciplina, sem feriado nem interrupção).
   const disponiveis = inicio
@@ -84,7 +95,13 @@ export function Ausencias({ estado, atualizar, telemovel }: Props) {
     const nova: Ausencia = uma
       ? { id: uid(), nome: nomeDoMotivo(motivo, outro), inicio, fim: inicio, disciplinaId: d!.id, tempos: tempos && tempos < nesseDia ? tempos : undefined, conta: conta || undefined }
       : { id: uid(), nome: nomeDoMotivo(motivo, outro), inicio, fim: fim && fim > inicio ? fim : inicio, conta: conta || undefined };
+    const igual = ausenciaRepetida(estado.ausencias ?? [], nova);
+    if (igual) {
+      setAviso({ texto: `Já estava na lista: ${igual.nome}, ${quandoAus(igual)}.`, id: igual.id, repetida: true });
+      return;
+    }
     atualizar((e) => ({ ...e, ausencias: [...(e.ausencias ?? []), nova] }));
+    setAviso({ texto: `Adicionado: ${nova.nome}, ${quandoAus(nova)}.`, id: nova.id });
     setFim('');
     setOutro('');
     setTempos(0);
@@ -129,20 +146,27 @@ export function Ausencias({ estado, atualizar, telemovel }: Props) {
           Conta como aula (sumário numerado): o cronograma não avança
         </label>
         {uma && inicio && !disponiveis.length && <p className="small warn">Sem aulas neste dia.</p>}
+        {aviso && <p className={'aviso-acao' + (aviso.repetida ? ' repetida' : '')} role="status">{aviso.texto}</p>}
       </section>
 
       <ZonaZoom ativa={!!telemovel}>
       {lista.length > 0 && (
         <section className="card plain">
+          {repetidas > 0 && (
+            <p className="aviso-acao repetida">
+              {repetidas} {repetidas === 1 ? 'entrada repetida' : 'entradas repetidas'} (igual a outra da lista).{' '}
+              <button className="btn" onClick={() => atualizar((e) => ({ ...e, ausencias: semRepetidas(e.ausencias ?? []) }))}>Apagar repetidas</button>
+            </p>
+          )}
           <ul className="ausencias-lista">
             {lista.map((a) => {
               const t = temposPerdidos(a, estado);
               const disc = a.disciplinaId ? estado.disciplinas.find((x) => x.id === a.disciplinaId) : undefined;
               return (
-                <li key={a.id}>
+                <li key={a.id} className={aviso?.id === a.id ? 'realce' : ''} style={{ ['--motivo' as string]: corDoMotivo(a.nome) }}>
                   <span className="grow">
-                    <strong>{a.nome}</strong> {a.inicio === a.fim ? fmtLong(a.inicio) : `${fmtLong(a.inicio)} a ${fmtLong(a.fim)}`}
-                    <small className="muted"> · {disc ? `${disc.turma} | ${disc.nome}` : a.disciplinaId ? 'disciplina apagada' : 'todas'} · {a.conta ? 'conta como aula' : `${t} ${t === 1 ? 'tempo' : 'tempos'}`}</small>
+                    <span className="etiqueta-motivo">{a.nome}</span> {quandoAus(a)}
+                    <small className="muted"> · {disc ? <span className="turma-cor" style={{ ['--cor' as string]: disc.cor }}><span className="dot" />{disc.turma} | {disc.nome}</span> : a.disciplinaId ? 'disciplina apagada' : 'todas'} · {a.conta ? 'conta como aula' : `${t} ${t === 1 ? 'tempo' : 'tempos'}`}</small>
                   </span>
                   <label className="conta-toggle" title="Sumário numerado: o cronograma não avança">
                     <input type="checkbox" checked={!!a.conta} onChange={(e) => mudar(a.id, { conta: e.target.checked || undefined })} />

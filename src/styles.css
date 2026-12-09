@@ -316,8 +316,8 @@ tr:last-child td { border-bottom: 0; }
 }
 .gantt-ausencia {
   position: absolute; top: 0; bottom: 0; min-width: 2px;
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 35%, transparent) 0 3px, transparent 3px 6px);
-  border-left: 1px solid color-mix(in srgb, var(--warn) 60%, transparent);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--motivo, var(--warn)) 40%, transparent) 0 3px, transparent 3px 6px);
+  border-left: 1px solid color-mix(in srgb, var(--motivo, var(--warn)) 70%, transparent);
 }
 .gantt-holiday { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--break-text); opacity: 0.45; }
 .gantt-today { position: absolute; top: 0; bottom: 0; border-left: 2px solid var(--today); z-index: 3; }
@@ -862,7 +862,7 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
   .reuniao-acoes { grid-column: 3; justify-self: end; margin-top: -6px; }
 }
 .reuniao-hora small { display: block; color: var(--muted); font-weight: 400; font-size: 0.8em; }
-.semana-bloco.reuniao-bloco { border-left-color: var(--accent); background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent) 14%, var(--surface-2)) 0 6px, var(--surface-2) 6px 12px); cursor: default; }
+.semana-bloco.reuniao-bloco { border-left-color: var(--rcor, var(--accent)); background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--rcor, var(--accent)) 18%, var(--surface-2)) 0 6px, var(--surface-2) 6px 12px); cursor: default; }
 /* Separadores no computador: sem partir o nome em duas linhas */
 .tabs button { white-space: nowrap; }
 @media (min-width: 761px) and (max-width: 1360px) {
@@ -940,3 +940,16 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .gantt.a-arrastar { cursor: grabbing; }
 .gantt .gantt-label, .gantt button { cursor: pointer; }
 .gantt-dia.semana { justify-content: flex-start; padding-left: 3px; }
+
+/* Cores: motivos sem aulas, turmas na Agenda e nas Tarefas */
+:root { --cor-servico: #8a5a9e; }
+.etiqueta-motivo { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 700; font-size: 0.82rem; color: #fff; background: var(--motivo, var(--muted)); margin-right: 4px; }
+.ausencias-lista li { border-left: 4px solid var(--motivo, transparent); padding-left: 10px; }
+.ausencias-lista li.realce { background: color-mix(in srgb, var(--motivo, var(--accent)) 16%, transparent); transition: background 0.6s; }
+.turma-cor { display: inline-flex; align-items: center; gap: 4px; color: var(--text); font-weight: 600; }
+.turma-cor .dot, .tarefa-onde .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--cor); }
+.aviso-acao { margin: 8px 0 0; padding: 6px 10px; border-radius: 8px; font-size: 0.88rem; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.aviso-acao.repetida { background: color-mix(in srgb, #e0892f 18%, transparent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.reuniao { border-left: 4px solid var(--cor, transparent); padding-left: 10px; }
+.reuniao .reuniao-hora { color: var(--cor, var(--accent)); }
+.task-list.tarefas li { border-left: 4px solid var(--cor, transparent); padding-left: 10px; }

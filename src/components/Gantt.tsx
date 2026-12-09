@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { corDoMotivo } from '../lib/cores';
 import { addDays, diffDays, fmtLong, fmtShort, MESES, weekday } from '../lib/dates';
 import { dadoDoTotal, quantidade, type PlanoDisciplina, type PlanoModulo } from '../lib/engine';
 import type { Ausencia, CalendarioEscolar, ISODate, PeriodoTurma } from '../lib/types';
@@ -353,7 +354,7 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
               </div>
             ))}
             {ausencias.filter((a) => !a.disciplinaId && !a.conta).map((a) => (
-              <div key={a.id} className="gantt-ausencia" style={{ left: x(a.inicio), width: (diffDays(a.inicio, a.fim) + 1) * pxDia }} title={`${a.nome}: ${a.inicio === a.fim ? fmtLong(a.inicio) : `${fmtLong(a.inicio)} a ${fmtLong(a.fim)}`}`} />
+              <div key={a.id} className="gantt-ausencia" style={{ left: x(a.inicio), width: (diffDays(a.inicio, a.fim) + 1) * pxDia, ['--motivo' as string]: corDoMotivo(a.nome) }} title={`${a.nome}: ${a.inicio === a.fim ? fmtLong(a.inicio) : `${fmtLong(a.inicio)} a ${fmtLong(a.fim)}`}`} />
             ))}
             {calendario.feriados.map((f) => (
               <div key={f.id} className="gantt-holiday" title={`${f.nome} (${fmtLong(f.data)})`} style={{ left: x(f.data) + pxDia / 2 }} />

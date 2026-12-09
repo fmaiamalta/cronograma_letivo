@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { disciplinaDaTurma } from '../lib/cores';
 import { DIAS_SEMANA, fmtLong, uid, weekday } from '../lib/dates';
 import { lerFicheiro } from '../lib/fileText';
 import { lerEscala, lerReunioes, lerReunioesDocumento, linhasDoDocumento, type ReuniaoLida } from '../lib/reunioes';
@@ -88,7 +89,8 @@ export function ReunioesView({ estado, hoje, telemovel, atualizar }: Props) {
   const quando = (r: Reuniao) => `${DIAS_SEMANA[weekday(r.data)]}, ${Number(r.data.slice(8, 10))}`;
 
   const linha = (r: Reuniao, passada: boolean) => (
-    <li key={r.id} className={'reuniao' + (passada ? ' passada' : '') + (r.data === hoje ? ' hoje' : '') + (r.tipo === 'servico' ? ' servico' : '')}>
+    <li key={r.id} className={'reuniao' + (passada ? ' passada' : '') + (r.data === hoje ? ' hoje' : '') + (r.tipo === 'servico' ? ' servico' : '')}
+      style={{ ['--cor' as string]: r.tipo === 'servico' ? 'var(--cor-servico)' : disciplinaDaTurma(estado.disciplinas, r.turma)?.cor }}>
       <span className="reuniao-dia">{quando(r)}</span>
       <span className="reuniao-hora">{r.hora ? r.hora.replace(':', 'h') : '—'}{r.fim && <small>{r.fim.replace(':', 'h')}</small>}</span>
       <span className="reuniao-txt">

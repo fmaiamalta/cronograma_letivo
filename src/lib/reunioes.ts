@@ -32,7 +32,7 @@ function semAcentos(s: string): string {
 }
 
 /** "10.º M", "10ºM", "10 M", "10M" → "10m"; "D9A" fica "d9a". */
-function normTurma(t: string): string {
+export function normTurma(t: string): string {
   return semAcentos(t).replace(/\.?\s*[ºo°]\s*/g, '').replace(/[^a-z0-9]/g, '');
 }
 
