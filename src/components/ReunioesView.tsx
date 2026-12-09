@@ -16,7 +16,15 @@ interface Props {
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const SERVICOS = ['Vigilância', 'Secretariado de exames', 'Coadjuvação', 'Substituição', 'Apoio', 'Biblioteca', 'Permanência'];
-const TIPOS = ['Conselho de turma', 'Conselho de turma intercalar', 'Conselho de turma de avaliação', 'Reunião de departamento', 'Reunião de grupo', 'Reunião com encarregados de educação', 'Conselho pedagógico', 'Reunião'];
+/** Tipos de reunião, por grupos (lista com setas; "Outro…" deixa escrever). */
+const GRUPOS_TIPOS: [string, string[]][] = [
+  ['Conselhos de turma', ['Conselho de turma', 'Conselho de turma intercalar', 'Conselho de turma de avaliação', 'Conselho de turma disciplinar']],
+  ['Coordenação', ['Reunião de diretores de turma', 'Reunião de departamento', 'Reunião de grupo', 'Reunião de coordenação de curso', 'Equipa pedagógica', 'Equipa multidisciplinar (EMAEI)']],
+  ['Órgãos da escola', ['Conselho pedagógico', 'Conselho geral', 'Reunião geral de professores']],
+  ['Pais e encarregados de educação', ['Reunião de pais', 'Reunião com encarregados de educação', 'Atendimento a encarregado de educação']],
+  ['Outras', ['Júri da PAP', 'Reunião de equipa', 'Ação de formação', 'Reunião']],
+];
+const TIPOS = GRUPOS_TIPOS.flatMap(([, l]) => l);
 
 const chave = (r: Reuniao) => `${r.data}|${r.hora ?? ''}|${r.turma ?? ''}|${r.titulo}`;
 
@@ -197,6 +205,7 @@ export function ReunioesView({ estado, hoje, telemovel, atualizar }: Props) {
 export function ReuniaoForm({ inicial, turmas, onGravar, onApagar, onFechar }: { inicial: Reuniao; turmas: string[]; onGravar: (r: Reuniao) => void; onApagar?: () => void; onFechar: () => void }) {
   const [r, setR] = useState(inicial);
   // Turma que não é das do professor (ex.: lida de um documento): fica no campo de texto.
+  const [outroTipo, setOutroTipo] = useState(!!inicial.titulo && !(inicial.tipo === 'servico' ? SERVICOS : TIPOS).includes(inicial.titulo));
   const [outraTurma, setOutraTurma] = useState(!!inicial.turma && !turmas.includes(inicial.turma));
   const set = <K extends keyof Reuniao>(k: K, v: Reuniao[K]) => setR((x) => ({ ...x, [k]: v }));
   return (
@@ -204,12 +213,21 @@ export function ReuniaoForm({ inicial, turmas, onGravar, onApagar, onFechar }: {
       <form className="dialog" role="dialog" aria-modal="true" aria-label="Reunião" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (r.data && r.titulo.trim()) onGravar({ ...r, titulo: r.titulo.trim() }); }}>
         <h2>{r.tipo === 'servico' ? 'Serviço' : 'Reunião'}</h2>
         <div className="seg" role="radiogroup" aria-label="Tipo de marcação">
-          <button type="button" role="radio" aria-checked={r.tipo !== 'servico'} className={r.tipo !== 'servico' ? 'on' : ''} onClick={() => setR((x) => ({ ...x, tipo: undefined, titulo: x.tipo === 'servico' ? 'Conselho de turma' : x.titulo }))}>Reunião</button>
-          <button type="button" role="radio" aria-checked={r.tipo === 'servico'} className={r.tipo === 'servico' ? 'on' : ''} onClick={() => setR((x) => ({ ...x, tipo: 'servico', titulo: x.tipo === 'servico' ? x.titulo : 'Vigilância' }))}>Serviço</button>
+          <button type="button" role="radio" aria-checked={r.tipo !== 'servico'} className={r.tipo !== 'servico' ? 'on' : ''} onClick={() => { if (r.tipo === 'servico') setOutroTipo(false); setR((x) => ({ ...x, tipo: undefined, titulo: x.tipo === 'servico' ? 'Conselho de turma' : x.titulo })); }}>Reunião</button>
+          <button type="button" role="radio" aria-checked={r.tipo === 'servico'} className={r.tipo === 'servico' ? 'on' : ''} onClick={() => { if (r.tipo !== 'servico') setOutroTipo(false); setR((x) => ({ ...x, tipo: 'servico', titulo: x.tipo === 'servico' ? x.titulo : 'Vigilância' })); }}>Serviço</button>
         </div>
         <label>{r.tipo === 'servico' ? 'Serviço' : 'Tipo'}
-          <input list="tipos-reuniao" value={r.titulo} onChange={(e) => set('titulo', e.target.value)} />
-          <datalist id="tipos-reuniao">{(r.tipo === 'servico' ? SERVICOS : TIPOS).map((t) => <option key={t} value={t} />)}</datalist>
+          <select value={outroTipo ? '__outro' : r.titulo} onChange={(e) => {
+            const v = e.target.value;
+            if (v === '__outro') { setOutroTipo(true); set('titulo', ''); }
+            else { setOutroTipo(false); set('titulo', v); }
+          }}>
+            {r.tipo === 'servico'
+              ? SERVICOS.map((t) => <option key={t} value={t}>{t}</option>)
+              : GRUPOS_TIPOS.map(([g, l]) => <optgroup key={g} label={g}>{l.map((t) => <option key={t} value={t}>{t}</option>)}</optgroup>)}
+            <option value="__outro">Outro…</option>
+          </select>
+          {outroTipo && <input value={r.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder={r.tipo === 'servico' ? 'Qual serviço' : 'Qual reunião'} aria-label="Outro tipo" autoFocus />}
         </label>
         <div className="grid-2">
           <label>Data<input type="date" value={r.data} onChange={(e) => set('data', e.target.value)} /></label>

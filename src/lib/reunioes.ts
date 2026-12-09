@@ -15,13 +15,19 @@ const MESES: Record<string, number> = {
 };
 
 const TIPOS: [RegExp, string][] = [
+  [/conselhos? de turma.*disciplinar/i, 'Conselho de turma disciplinar'],
   [/conselhos? de turma.*(intercalar|interc)/i, 'Conselho de turma intercalar'],
   [/conselhos? de turma.*(avalia|final|1\.?º? ?per|2\.?º? ?per|3\.?º? ?per|per[ií]odo|semestre)/i, 'Conselho de turma de avaliação'],
   [/conselhos? de turma/i, 'Conselho de turma'],
   [/conselho pedag/i, 'Conselho pedagógico'],
+  [/conselho geral/i, 'Conselho geral'],
+  [/reuni[aã]o geral|plen[aá]rio/i, 'Reunião geral de professores'],
+  [/emaei|equipa multidisciplinar/i, 'Equipa multidisciplinar (EMAEI)'],
+  [/coordena[cç][aã]o de curso|diretores? de curso|conselho de curso/i, 'Reunião de coordenação de curso'],
+  [/\bpap\b|prova de aptid/i, 'Júri da PAP'],
   [/departamento/i, 'Reunião de departamento'],
   [/grupo (disciplinar|de recrutamento)/i, 'Reunião de grupo'],
-  [/encarregados de educa|pais/i, 'Reunião com encarregados de educação'],
+  [/encarregados? de educa|\bpais\b/i, 'Reunião com encarregados de educação'],
   [/diretores? de turma|dt\b/i, 'Reunião de diretores de turma'],
   [/equipa pedag/i, 'Equipa pedagógica'],
   [/reuni[aã]o/i, 'Reunião'],
