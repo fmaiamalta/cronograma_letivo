@@ -964,3 +964,5 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .tabela-periodos tr.atual td:first-child { color: var(--cor, var(--accent)); }
 .tabela-periodos tfoot td { border-bottom: 0; border-top: 2px solid var(--border); }
 .tabela-periodos th:not(:first-child), .tabela-periodos td:not(:first-child) { text-align: right; }
+.aulas li.perdida { color: var(--motivo); font-weight: 600; }
+.aulas li.perdida span:first-child { color: var(--motivo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

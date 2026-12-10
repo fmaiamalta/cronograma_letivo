@@ -30,6 +30,8 @@ export interface PlanoDisciplina {
   dias: DiaDeAula[];
   /** Dias de aula sem contar os dias sem aulas (greves, doença...): para comparar previstas e perdidas. */
   diasSemFaltas: DiaDeAula[];
+  /** Aulas (ou tempos) não dadas por um dia sem aulas, com o motivo. "conta": ficou registada como aula. */
+  semAulas: { data: ISODate; tempos: number; motivo: string; conta?: boolean }[];
   modulos: PlanoModulo[];
   temposDisponiveis: number;
   temposNecessarios: number;
@@ -138,12 +140,28 @@ export function planear(
     pm.dados = pm.sessoes.filter((s) => s.data <= hoje).reduce((s, x) => s + x.tempos, 0);
   }
 
+  const diasSemFaltas = ausencias.length ? diasDeAula(d, cal, periodosTurma, []) : dias;
+  const semAulas: PlanoDisciplina['semAulas'] = [];
+  if (ausencias.length) {
+    const porData = new Map(dias.map((x) => [x.data, x.tempos]));
+    for (const x of diasSemFaltas) {
+      const perdidos = x.tempos - (porData.get(x.data) ?? 0);
+      if (perdidos > 0) {
+        const a = ausencias.find((a) => !a.conta && inRange(x.data, a.inicio, a.fim) && (tiraODia(a, d.id) || (a.disciplinaId === d.id && a.inicio === x.data)));
+        semAulas.push({ data: x.data, tempos: perdidos, motivo: a?.nome ?? 'Sem aula' });
+      }
+      const c = ausencias.find((a) => a.conta && inRange(x.data, a.inicio, a.fim) && (!a.disciplinaId || a.disciplinaId === d.id));
+      if (c) semAulas.push({ data: x.data, tempos: c.tempos ?? x.tempos, motivo: c.nome, conta: true });
+    }
+  }
+
   return {
     disciplina: d,
     inicio,
     fim,
     dias,
-    diasSemFaltas: ausencias.length ? diasDeAula(d, cal, periodosTurma, []) : dias,
+    diasSemFaltas,
+    semAulas,
     modulos,
     temposDisponiveis: dias.reduce((s, x) => s + x.tempos, 0),
     temposNecessarios: modulos.reduce((s, x) => s + x.totalTempos, 0),

@@ -3,6 +3,7 @@ import { fmtLong, fmtShort, todayISO, uid } from '../lib/dates';
 import { aulasPorPeriodo, dadoDoTotal, quantidade, type PlanoDisciplina, type PlanoModulo } from '../lib/engine';
 import type { CalendarioEscolar, Modulo, Tarefa } from '../lib/types';
 import { IconTrash } from './icons';
+import { corDoMotivo } from '../lib/cores';
 
 interface Props {
   plano: PlanoDisciplina;
@@ -120,18 +121,28 @@ export function ModuloPanel({ plano, pm, calendario, hoje, onMudar, onFechar, on
           <button className="btn primary" type="submit">Adicionar</button>
         </form>}
 
-        <button className="link-btn" onClick={() => setVerAulas((v) => !v)}>
-          {verAulas ? 'Esconder' : 'Ver'} as {pm.sessoes.length} aulas
-        </button>
-        {verAulas && (
-          <ol className="aulas">
-            {pm.sessoes.map((s, i) => (
-              <li key={s.data} className={s.data <= hoje ? 'past' : ''}>
-                <span>Aula {i + 1}</span> <span>{fmtLong(s.data)}</span> <span>{s.tempos} t</span>
+        {(() => {
+          // Dias sem aulas deste módulo: os que caem depois do fim do módulo anterior e até ao fim deste.
+          const i = plano.modulos.indexOf(pm);
+          const antes = plano.modulos.slice(0, i).reduce<string>((f, x) => (x.fim && x.fim > f ? x.fim : f), '');
+          const fimMod = m.anual ? plano.fim : pm.fim;
+          const perdidas = fimMod ? plano.semAulas.filter((x) => x.data > antes && x.data <= fimMod) : [];
+          let n = 0;
+          const itens = [
+            ...pm.sessoes.map((s) => ({ data: s.data, ordem: 0, el: (k: number) => <li key={'a' + s.data} className={s.data <= hoje ? 'past' : ''}><span>Aula {k}</span> <span>{fmtLong(s.data)}</span> <span>{s.tempos} t</span></li> })),
+            ...perdidas.map((x) => ({ data: x.data, ordem: 1, el: () => (
+              <li key={'p' + x.data + x.motivo} className="perdida" style={{ ['--motivo' as string]: corDoMotivo(x.motivo) }} title={x.conta ? 'Conta como aula' : 'Aula não dada'}>
+                <span>{x.motivo}</span> <span>{fmtLong(x.data)}</span> <span>{x.tempos} t</span>
               </li>
-            ))}
-          </ol>
-        )}
+            ) })),
+          ].sort((a, b) => a.data.localeCompare(b.data) || a.ordem - b.ordem);
+          return <>
+            <button className="link-btn" onClick={() => setVerAulas((v) => !v)}>
+              {verAulas ? 'Esconder' : 'Ver'} as {pm.sessoes.length} aulas{perdidas.length > 0 && ` e ${perdidas.length} sem aulas`}
+            </button>
+            {verAulas && <ol className="aulas">{itens.map((it) => it.el(it.ordem === 0 ? ++n : 0))}</ol>}
+          </>;
+        })()}
 
         {!soLeitura && (
           <footer className="sheet-foot">
