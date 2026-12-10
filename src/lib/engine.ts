@@ -1,4 +1,4 @@
-import { addDays, inRange, weekday } from './dates';
+import { addDays, diffDays, inRange, weekday } from './dates';
 import { ehGeral, ensinoDe, fimDoAno, minutosDe, tiraODia, type Ausencia, type CalendarioEscolar, type Disciplina, type ISODate, type Modulo, type PeriodoTurma } from './types';
 
 export interface DiaDeAula {
@@ -28,6 +28,8 @@ export interface PlanoDisciplina {
   inicio: ISODate;
   fim: ISODate;
   dias: DiaDeAula[];
+  /** Dias de aula sem contar os dias sem aulas (greves, doença...): para comparar previstas e perdidas. */
+  diasSemFaltas: DiaDeAula[];
   modulos: PlanoModulo[];
   temposDisponiveis: number;
   temposNecessarios: number;
@@ -141,6 +143,7 @@ export function planear(
     inicio,
     fim,
     dias,
+    diasSemFaltas: ausencias.length ? diasDeAula(d, cal, periodosTurma, []) : dias,
     modulos,
     temposDisponiveis: dias.reduce((s, x) => s + x.tempos, 0),
     temposNecessarios: modulos.reduce((s, x) => s + x.totalTempos, 0),
@@ -178,4 +181,62 @@ export function pausaNoDia(cal: CalendarioEscolar, data: ISODate): string | null
   if (i) return i.nome;
   const f = cal.feriados.find((x) => x.data === data);
   return f ? f.nome : null;
+}
+
+/**
+ * Períodos letivos: o ano dividido pelas interrupções longas (Natal, Páscoa;
+ * 5 dias ou mais). Uma só divisão dá semestres; duas ou mais, períodos.
+ */
+export function periodosLetivos(cal: CalendarioEscolar, inicio: ISODate, fim: ISODate): { nome: string; inicio: ISODate; fim: ISODate }[] {
+  const longas = cal.interrupcoes
+    .filter((i) => i.fim >= inicio && i.inicio <= fim)
+    .filter((i) => /natal|p[aá]scoa|semestre/i.test(i.nome) || diffDays(i.inicio, i.fim) >= 4)
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const out: { nome: string; inicio: ISODate; fim: ISODate }[] = [];
+  let ini = inicio;
+  for (const i of longas) {
+    if (i.inicio > ini) out.push({ nome: '', inicio: ini, fim: addDays(i.inicio, -1) });
+    ini = addDays(i.fim, 1);
+  }
+  if (ini <= fim) out.push({ nome: '', inicio: ini, fim });
+  // As datas mostradas são dias de escola: sem fins de semana nem feriados (o 2.º período começa a 4/1, não a 1/1).
+  const feriado = (d: ISODate) => weekday(d) >= 5 || cal.feriados.some((f) => f.data === d);
+  for (const p of out) {
+    while (p.inicio < p.fim && feriado(p.inicio)) p.inicio = addDays(p.inicio, 1);
+    while (p.fim > p.inicio && feriado(p.fim)) p.fim = addDays(p.fim, -1);
+  }
+  const tipo = out.length === 2 ? 'semestre' : 'período';
+  return out.map((p, k) => ({ ...p, nome: out.length === 1 ? 'Ano letivo' : `${k + 1}.º ${tipo}` }));
+}
+
+export interface ResumoPeriodo {
+  nome: string;
+  inicio: ISODate;
+  fim: ISODate;
+  /** Tempos previstos, já sem os dias sem aulas (greves, doença...). */
+  previstos: number;
+  aulasPrevistas: number;
+  /** Tempos dados até hoje. */
+  dados: number;
+  aulasDadas: number;
+  /** Tempos perdidos em dias sem aulas. */
+  perdidos: number;
+}
+
+/** Aulas previstas e dadas por período (ensino geral). */
+export function aulasPorPeriodo(plano: PlanoDisciplina, cal: CalendarioEscolar, hoje: ISODate): ResumoPeriodo[] {
+  const soma = (l: DiaDeAula[]) => l.reduce((s, x) => s + x.tempos, 0);
+  return periodosLetivos(cal, plano.inicio, plano.fim).map((p) => {
+    const dentro = (x: DiaDeAula) => x.data >= p.inicio && x.data <= p.fim;
+    const dias = plano.dias.filter(dentro);
+    const dadas = dias.filter((x) => x.data <= hoje);
+    return {
+      ...p,
+      previstos: soma(dias),
+      aulasPrevistas: dias.length,
+      dados: soma(dadas),
+      aulasDadas: dadas.length,
+      perdidos: soma((plano.diasSemFaltas ?? plano.dias).filter(dentro)) - soma(dias),
+    };
+  });
 }

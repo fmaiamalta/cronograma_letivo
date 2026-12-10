@@ -955,3 +955,12 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .reuniao .reuniao-hora { color: var(--cor, var(--accent)); }
 .task-list.tarefas li { border-left: 4px solid var(--cor, transparent); padding-left: 10px; }
 .ct-ausencia { position: absolute; top: 0; bottom: 0; min-width: 2px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--motivo) 40%, transparent) 0 3px, transparent 3px 6px); border-left: 1px solid color-mix(in srgb, var(--motivo) 70%, transparent); }
+
+/* Aulas previstas e dadas por período */
+.tabela-periodos { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 4px 0 6px; }
+.tabela-periodos th { text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.tabela-periodos td { padding: 6px; border-bottom: 1px solid var(--grid); font-weight: 600; vertical-align: top; }
+.tabela-periodos td small { display: block; font-weight: 400; font-size: 0.72rem; color: var(--muted); }
+.tabela-periodos tr.atual td:first-child { color: var(--cor, var(--accent)); }
+.tabela-periodos tfoot td { border-bottom: 0; border-top: 2px solid var(--border); }
+.tabela-periodos th:not(:first-child), .tabela-periodos td:not(:first-child) { text-align: right; }

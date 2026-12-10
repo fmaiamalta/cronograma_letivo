@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { fmtLong, todayISO, uid } from '../lib/dates';
-import { dadoDoTotal, quantidade, type PlanoDisciplina, type PlanoModulo } from '../lib/engine';
+import { fmtLong, fmtShort, todayISO, uid } from '../lib/dates';
+import { aulasPorPeriodo, dadoDoTotal, quantidade, type PlanoDisciplina, type PlanoModulo } from '../lib/engine';
 import type { CalendarioEscolar, Modulo, Tarefa } from '../lib/types';
 import { IconTrash } from './icons';
 
@@ -63,6 +63,34 @@ export function ModuloPanel({ plano, pm, calendario, hoje, onMudar, onFechar, on
           <div className="progress"><span style={{ width: `${pct}%` }} /></div>
           {pm.emFalta > 0 && <p className="warn">Faltam {q(pm.emFalta)} que não cabem até ao fim do ano letivo.</p>}
         </div>
+
+        {m.anual && (() => {
+          // Ensino geral: aulas previstas e dadas por período (as previstas já sem greves e outros dias sem aulas).
+          const linhas = aulasPorPeriodo(plano, calendario, hoje);
+          const tot = linhas.reduce((a, l) => ({ p: a.p + l.previstos, ap: a.ap + l.aulasPrevistas, d: a.d + l.dados, ad: a.ad + l.aulasDadas, x: a.x + l.perdidos }), { p: 0, ap: 0, d: 0, ad: 0, x: 0 });
+          return (
+            <>
+              <h3>Aulas previstas e dadas</h3>
+              <table className="tabela-periodos">
+                <thead><tr><th>Período</th><th>Previstas</th><th>Dadas</th><th>Sem aulas</th></tr></thead>
+                <tbody>
+                  {linhas.map((l) => (
+                    <tr key={l.nome} className={hoje >= l.inicio && hoje <= l.fim ? 'atual' : ''}>
+                      <td>{l.nome}<small>{fmtShort(l.inicio)} a {fmtShort(l.fim)}</small></td>
+                      <td>{l.previstos}<small>{l.aulasPrevistas} {l.aulasPrevistas === 1 ? 'aula' : 'aulas'}</small></td>
+                      <td>{l.dados}<small>{l.aulasDadas} {l.aulasDadas === 1 ? 'aula' : 'aulas'}</small></td>
+                      <td>{l.perdidos || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                {linhas.length > 1 && (
+                  <tfoot><tr><td>Ano</td><td>{tot.p}<small>{tot.ap} aulas</small></td><td>{tot.d}<small>{tot.ad} aulas</small></td><td>{tot.x || '—'}</td></tr></tfoot>
+                )}
+              </table>
+              <p className="small muted">Em tempos. As previstas já descontam os dias sem aulas (greves, doença…), exceto os que contam como aula.</p>
+            </>
+          );
+        })()}
 
         <h3>Tarefas</h3>
         {tarefas.length === 0 && <p className="muted">Sem tarefas.</p>}
