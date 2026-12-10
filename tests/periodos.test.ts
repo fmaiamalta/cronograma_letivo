@@ -21,7 +21,7 @@ describe('aulas previstas e dadas por período', () => {
     const greve = [{ id: 'g', nome: 'Greve', inicio: '2026-11-13', fim: '2026-11-13' }]; // sexta: 2 tempos
     const sem = aulasPorPeriodo(planear(d, cal, [], '2026-12-10'), cal, '2026-12-10');
     const com = aulasPorPeriodo(planear(d, cal, [], '2026-12-10', greve), cal, '2026-12-10');
-    expect(com[0].previstos).toBe(sem[0].previstos - 2);
+    expect(com[0].previstos).toBe(sem[0].previstos);
     expect(com[0].perdidos).toBe(2);
     expect(com[0].aulasPerdidas).toBe(1);
     expect(com[1].perdidos).toBe(0);

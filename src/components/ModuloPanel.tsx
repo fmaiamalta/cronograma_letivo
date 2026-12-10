@@ -65,18 +65,18 @@ export function ModuloPanel({ plano, pm, calendario, hoje, onMudar, onFechar, on
         </div>
 
         {m.anual && (() => {
-          // Ensino geral: aulas previstas e dadas por período (as previstas já sem greves e outros dias sem aulas).
+          // Ensino geral: aulas previstas (com os dias sem aulas), dadas e sem aulas, por período.
           const linhas = aulasPorPeriodo(plano, calendario, hoje);
           const tot = linhas.reduce((a, l) => ({ ...a, previstos: a.previstos + l.previstos, aulasPrevistas: a.aulasPrevistas + l.aulasPrevistas, dados: a.dados + l.dados, aulasDadas: a.aulasDadas + l.aulasDadas, perdidos: a.perdidos + l.perdidos, aulasPerdidas: a.aulasPerdidas + l.aulasPerdidas }),
             { nome: 'Ano', inicio: plano.inicio, fim: plano.fim, previstos: 0, aulasPrevistas: 0, dados: 0, aulasDadas: 0, perdidos: 0, aulasPerdidas: 0 });
           const n = (v: number, um: string, varios: string) => `${v} ${v === 1 ? um : varios}`;
-          const celulas = (t: number, a: number) => <><span>{n(t, 'tempo', 'tempos')}</span><small>{n(a, 'aula', 'aulas')}</small></>;
+          const celulas = (t: number, a: number) => <>{a} <small>({n(t, 'tempo', 'tempos')})</small></>;
           const linha = (l: typeof tot, atual: boolean, datas: boolean) => (
             <tr key={l.nome} className={atual ? 'atual' : ''}>
               <td>{l.nome}{datas && <small>{fmtShort(l.inicio)} a {fmtShort(l.fim)}</small>}</td>
               <td>{celulas(l.previstos, l.aulasPrevistas)}</td>
               <td>{celulas(l.dados, l.aulasDadas)}</td>
-              <td>{l.perdidos ? celulas(l.perdidos, l.aulasPerdidas) : '—'}</td>
+              <td>{celulas(l.perdidos, l.aulasPerdidas)}</td>
             </tr>
           );
           return (
@@ -88,8 +88,7 @@ export function ModuloPanel({ plano, pm, calendario, hoje, onMudar, onFechar, on
                 {linhas.length > 1 && <tfoot>{linha(tot, false, false)}</tfoot>}
               </table>
               <p className="small muted">
-                Cada aula pode ter mais do que um tempo (ex.: uma aula de 2 tempos à sexta). As previstas já descontam os dias sem aulas
-                (greves, doença…), exceto os que contam como aula: sem eles seriam {n(tot.previstos + tot.perdidos, 'tempo', 'tempos')} ({n(tot.aulasPrevistas + tot.aulasPerdidas, 'aula', 'aulas')}).
+                Números em aulas, com os tempos entre parênteses. As previstas incluem os dias sem aulas (greves, doença…).
               </p>
             </>
           );

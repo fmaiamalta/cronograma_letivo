@@ -213,7 +213,7 @@ export interface ResumoPeriodo {
   nome: string;
   inicio: ISODate;
   fim: ISODate;
-  /** Tempos previstos, já sem os dias sem aulas (greves, doença...). */
+  /** Tempos previstos no período, contando com os dias sem aulas (greves, doença...). */
   previstos: number;
   aulasPrevistas: number;
   /** Tempos dados até hoje. */
@@ -231,15 +231,16 @@ export function aulasPorPeriodo(plano: PlanoDisciplina, cal: CalendarioEscolar, 
   return periodosLetivos(cal, plano.inicio, plano.fim).map((p) => {
     const dentro = (x: DiaDeAula) => x.data >= p.inicio && x.data <= p.fim;
     const dias = plano.dias.filter(dentro);
+    const todos = (plano.diasSemFaltas ?? plano.dias).filter(dentro);
     const dadas = dias.filter((x) => x.data <= hoje);
     return {
       ...p,
-      previstos: soma(dias),
-      aulasPrevistas: dias.length,
+      previstos: soma(todos),
+      aulasPrevistas: todos.length,
       dados: soma(dadas),
       aulasDadas: dadas.length,
-      perdidos: soma((plano.diasSemFaltas ?? plano.dias).filter(dentro)) - soma(dias),
-      aulasPerdidas: (plano.diasSemFaltas ?? plano.dias).filter(dentro).filter((x) => !dias.some((y) => y.data === x.data)).length,
+      perdidos: soma(todos) - soma(dias),
+      aulasPerdidas: todos.filter((x) => !dias.some((y) => y.data === x.data)).length,
     };
   });
 }
