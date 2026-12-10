@@ -221,6 +221,8 @@ export interface ResumoPeriodo {
   aulasDadas: number;
   /** Tempos perdidos em dias sem aulas. */
   perdidos: number;
+  /** Aulas (dias) perdidas por inteiro. */
+  aulasPerdidas: number;
 }
 
 /** Aulas previstas e dadas por período (ensino geral). */
@@ -237,6 +239,7 @@ export function aulasPorPeriodo(plano: PlanoDisciplina, cal: CalendarioEscolar, 
       dados: soma(dadas),
       aulasDadas: dadas.length,
       perdidos: soma((plano.diasSemFaltas ?? plano.dias).filter(dentro)) - soma(dias),
+      aulasPerdidas: (plano.diasSemFaltas ?? plano.dias).filter(dentro).filter((x) => !dias.some((y) => y.data === x.data)).length,
     };
   });
 }

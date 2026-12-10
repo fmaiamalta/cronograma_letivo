@@ -67,27 +67,30 @@ export function ModuloPanel({ plano, pm, calendario, hoje, onMudar, onFechar, on
         {m.anual && (() => {
           // Ensino geral: aulas previstas e dadas por período (as previstas já sem greves e outros dias sem aulas).
           const linhas = aulasPorPeriodo(plano, calendario, hoje);
-          const tot = linhas.reduce((a, l) => ({ p: a.p + l.previstos, ap: a.ap + l.aulasPrevistas, d: a.d + l.dados, ad: a.ad + l.aulasDadas, x: a.x + l.perdidos }), { p: 0, ap: 0, d: 0, ad: 0, x: 0 });
+          const tot = linhas.reduce((a, l) => ({ ...a, previstos: a.previstos + l.previstos, aulasPrevistas: a.aulasPrevistas + l.aulasPrevistas, dados: a.dados + l.dados, aulasDadas: a.aulasDadas + l.aulasDadas, perdidos: a.perdidos + l.perdidos, aulasPerdidas: a.aulasPerdidas + l.aulasPerdidas }),
+            { nome: 'Ano', inicio: plano.inicio, fim: plano.fim, previstos: 0, aulasPrevistas: 0, dados: 0, aulasDadas: 0, perdidos: 0, aulasPerdidas: 0 });
+          const n = (v: number, um: string, varios: string) => `${v} ${v === 1 ? um : varios}`;
+          const celulas = (t: number, a: number) => <><span>{n(t, 'tempo', 'tempos')}</span><small>{n(a, 'aula', 'aulas')}</small></>;
+          const linha = (l: typeof tot, atual: boolean, datas: boolean) => (
+            <tr key={l.nome} className={atual ? 'atual' : ''}>
+              <td>{l.nome}{datas && <small>{fmtShort(l.inicio)} a {fmtShort(l.fim)}</small>}</td>
+              <td>{celulas(l.previstos, l.aulasPrevistas)}</td>
+              <td>{celulas(l.dados, l.aulasDadas)}</td>
+              <td>{l.perdidos ? celulas(l.perdidos, l.aulasPerdidas) : '—'}</td>
+            </tr>
+          );
           return (
             <>
               <h3>Aulas previstas e dadas</h3>
               <table className="tabela-periodos">
                 <thead><tr><th>Período</th><th>Previstas</th><th>Dadas</th><th>Sem aulas</th></tr></thead>
-                <tbody>
-                  {linhas.map((l) => (
-                    <tr key={l.nome} className={hoje >= l.inicio && hoje <= l.fim ? 'atual' : ''}>
-                      <td>{l.nome}<small>{fmtShort(l.inicio)} a {fmtShort(l.fim)}</small></td>
-                      <td>{l.previstos}<small>{l.aulasPrevistas} {l.aulasPrevistas === 1 ? 'aula' : 'aulas'}</small></td>
-                      <td>{l.dados}<small>{l.aulasDadas} {l.aulasDadas === 1 ? 'aula' : 'aulas'}</small></td>
-                      <td>{l.perdidos || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                {linhas.length > 1 && (
-                  <tfoot><tr><td>Ano</td><td>{tot.p}<small>{tot.ap} aulas</small></td><td>{tot.d}<small>{tot.ad} aulas</small></td><td>{tot.x || '—'}</td></tr></tfoot>
-                )}
+                <tbody>{linhas.map((l) => linha(l, hoje >= l.inicio && hoje <= l.fim, true))}</tbody>
+                {linhas.length > 1 && <tfoot>{linha(tot, false, false)}</tfoot>}
               </table>
-              <p className="small muted">Em tempos. As previstas já descontam os dias sem aulas (greves, doença…), exceto os que contam como aula.</p>
+              <p className="small muted">
+                Cada aula pode ter mais do que um tempo (ex.: uma aula de 2 tempos à sexta). As previstas já descontam os dias sem aulas
+                (greves, doença…), exceto os que contam como aula: sem eles seriam {n(tot.previstos + tot.perdidos, 'tempo', 'tempos')} ({n(tot.aulasPrevistas + tot.aulasPerdidas, 'aula', 'aulas')}).
+              </p>
             </>
           );
         })()}

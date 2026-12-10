@@ -23,6 +23,7 @@ describe('aulas previstas e dadas por período', () => {
     const com = aulasPorPeriodo(planear(d, cal, [], '2026-12-10', greve), cal, '2026-12-10');
     expect(com[0].previstos).toBe(sem[0].previstos - 2);
     expect(com[0].perdidos).toBe(2);
+    expect(com[0].aulasPerdidas).toBe(1);
     expect(com[1].perdidos).toBe(0);
     expect(com[0].dados).toBeLessThanOrEqual(com[0].previstos);
     expect(com[2].dados).toBe(0);
