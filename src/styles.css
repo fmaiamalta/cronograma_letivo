@@ -966,3 +966,19 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
 .tabela-periodos th:not(:first-child), .tabela-periodos td:not(:first-child) { text-align: right; }
 .aulas li.perdida { color: var(--motivo); font-weight: 600; }
 .aulas li.perdida span:first-child { color: var(--motivo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Computador: a barra de cima e o título da página ficam parados; só o conteúdo desliza.
+   Sem "elástico" do trackpad, nem para cima/baixo nem para os lados. */
+@media screen {
+  html, body { overscroll-behavior: none; }
+  .app:not(.telemovel) { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .app:not(.telemovel) > .topbar, .app:not(.telemovel) > .banner { flex: none; }
+  .app:not(.telemovel) > main { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; }
+  .app:not(.telemovel) .page { padding-top: 0; }
+  .app:not(.telemovel) .page-head { position: sticky; top: 0; z-index: 9; background: var(--bg); padding-top: 20px; padding-bottom: 12px; margin-bottom: 4px; }
+  .gantt { overscroll-behavior: none; }
+}
+@media screen and (max-width: 760px) {
+  .app:not(.telemovel) { padding-bottom: 0; }
+  .app:not(.telemovel) > main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}

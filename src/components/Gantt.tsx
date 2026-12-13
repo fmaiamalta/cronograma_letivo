@@ -139,10 +139,13 @@ export function Gantt({ calendario: calendarioTodo, planos, periodosTurma, ausen
     const el = scroller.current;
     if (!el) return;
     const ajustar = () => {
-      const topo = el.getBoundingClientRect().top + window.scrollY;
-      el.style.maxHeight = `${Math.max(320, window.innerHeight - topo - 44)}px`;
+      // No computador só o <main> desliza; mede-se dentro dele.
+      const cx = el.closest('main') ?? document.documentElement;
+      const topoCx = cx === document.documentElement ? 0 : cx.getBoundingClientRect().top;
+      const topo = el.getBoundingClientRect().top - topoCx + cx.scrollTop;
+      el.style.maxHeight = `${Math.max(320, cx.clientHeight - topo - 24)}px`;
       // O que ainda sobrar por baixo (legenda, créditos) tira-se à altura do cronograma.
-      const sobra = document.documentElement.scrollHeight - window.innerHeight;
+      const sobra = cx.scrollHeight - cx.clientHeight;
       if (sobra > 0) el.style.maxHeight = `${Math.max(320, el.clientHeight - sobra)}px`;
     };
     ajustar();

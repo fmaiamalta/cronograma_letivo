@@ -35,9 +35,9 @@ const SEPARADORES: { id: Separador; nome: string; Icone: () => JSX.Element }[] =
   { id: 'cronograma', nome: 'Cronograma', Icone: IconTimeline },
   { id: 'semana', nome: 'Horário', Icone: IconClock },
   { id: 'reunioes', nome: 'Agenda', Icone: IconReuniao },
-  { id: 'horario', nome: 'Disciplinas', Icone: IconList },
-  { id: 'semaulas', nome: 'Sem aulas', Icone: IconSemAula },
   { id: 'tarefas', nome: 'Tarefas', Icone: IconCheck },
+  { id: 'semaulas', nome: 'Sem aulas', Icone: IconSemAula },
+  { id: 'horario', nome: 'Disciplinas', Icone: IconList },
   { id: 'calendario', nome: 'Calendário', Icone: IconCalendar },
   { id: 'catalogo', nome: 'Catálogo', Icone: IconBook },
 ];
@@ -230,15 +230,27 @@ export default function App() {
 
   // ---- Conta (e-mail): os mesmos dados em todos os aparelhos ----
   const conta = useNuvem(estado, setEstado);
-  // Altura da barra de cima: os títulos fixos (disciplina aberta) ficam logo abaixo dela.
+  // Títulos fixos da disciplina aberta: no computador ficam logo abaixo do título da página
+  // (só o <main> desliza); no telemóvel, abaixo da barra de cima.
   useEffect(() => {
-    const barra = document.querySelector<HTMLElement>('.topbar');
+    const barra = document.querySelector<HTMLElement>(telemovel ? '.topbar' : 'main .page-head');
     if (!barra) return;
     const medir = () => document.documentElement.style.setProperty('--altura-topo', `${barra.offsetHeight}px`);
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(barra);
     return () => ro.disconnect();
+  }, [telemovel, sep]);
+  // Menu "⋯": fecha ao clicar fora dele ou com Esc.
+  useEffect(() => {
+    const fora = (e: Event) => {
+      const menu = document.querySelector<HTMLDetailsElement>('details.menu[open]');
+      if (menu && !(e.target instanceof Node && menu.contains(e.target))) menu.removeAttribute('open');
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') document.querySelector('details.menu[open]')?.removeAttribute('open'); };
+    document.addEventListener('pointerdown', fora);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc); };
   }, []);
   const [copias, setCopias] = useState(false);
   // Uma cópia por dia, com o que o aparelho tem ao abrir (antes de receber da conta).
