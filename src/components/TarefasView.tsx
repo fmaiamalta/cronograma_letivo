@@ -4,6 +4,8 @@ import { addDays, fmtLong } from '../lib/dates';
 import { prazo, type Estado, type Tarefa } from '../lib/types';
 
 interface Props {
+  /** Escolha Reuniões | Tarefas, por cima do título. */
+  seletor?: React.ReactNode;
   estado: Estado;
   hoje: string;
   soLeitura?: boolean;
@@ -28,7 +30,7 @@ export function quandoTarefa(t: Tarefa): string {
   return t.fim ? `${fmtLong(t.data)} a ${fmtLong(t.fim)}` : fmtLong(t.data);
 }
 
-export function TarefasView({ estado, hoje, soLeitura, onAlternar, onAbrir, onNova, onEditar, telemovel }: Props) {
+export function TarefasView({ estado, hoje, soLeitura, onAlternar, onAbrir, onNova, onEditar, telemovel , seletor }: Props) {
   const [verFeitas, setVerFeitas] = useState(false);
   const todas: Linha[] = estado.disciplinas.flatMap((d) =>
     d.modulos.flatMap((m) =>
@@ -52,7 +54,8 @@ export function TarefasView({ estado, hoje, soLeitura, onAlternar, onAbrir, onNo
     <div className="page">
       <div className="page-head">
         <div>
-          <h1>Tarefas</h1>
+          {seletor}
+          <h1>Agenda</h1>
           <p className="muted">{pend.length} por fazer · {feitas} {feitas === 1 ? 'feita' : 'feitas'}</p>
         </div>
         <div className="row wrap">

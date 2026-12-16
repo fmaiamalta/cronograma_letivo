@@ -248,6 +248,16 @@ export interface Estado {
   /** Minutos que cada tempo conta no profissional, para todas as disciplinas (e as novas). */
   minutosProfissional?: number;
   catalogo: EntradaCatalogo[];
+  /** Links para documentos (OneDrive, SharePoint, Teams, Google Drive...). Sem turma: gerais. */
+  ligacoes?: Ligacao[];
+}
+
+export interface Ligacao {
+  id: string;
+  nome: string;
+  url: string;
+  /** Turma a que pertence; sem valor, é geral (ex.: modelos). */
+  turma?: string;
 }
 
 export function ensinoDe(d: { ensino?: Ensino }): Ensino {

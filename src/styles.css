@@ -982,3 +982,20 @@ tr.a-editar td:nth-child(3) input { max-width: 70px; }
   .app:not(.telemovel) { padding-bottom: 0; }
   .app:not(.telemovel) > main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
+
+/* Agenda: Reuniões | Tarefas */
+.agenda-vista { margin-bottom: 10px; }
+.agenda-vista .contador { margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--surface-2); color: var(--text); }
+
+/* Turma: links para a drive */
+.ligacoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ligacoes li { display: flex; align-items: center; gap: 6px; }
+.ligacoes a { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); text-decoration: none; background: var(--surface); }
+.ligacoes a:hover { border-color: var(--accent); background: var(--surface-2); }
+.ligacoes a strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligacoes a small { margin-left: auto; flex: none; color: var(--muted); font-size: 0.75rem; }
+.turma-disc, .turma-lista { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.turma-disc .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--cor); margin-right: 4px; }
+.turma-lista li { display: flex; gap: 10px; align-items: baseline; }
+.turma-lista li > span { flex: none; width: 120px; color: var(--muted); font-size: 0.85rem; }
+.turma-resumo h3 { margin: 12px 0 4px; font-size: 0.9rem; }

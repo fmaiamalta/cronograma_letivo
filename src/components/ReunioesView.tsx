@@ -8,6 +8,8 @@ import { IconEdit, IconTrash } from './icons';
 import { ZonaZoom } from './ZonaZoom';
 
 interface Props {
+  /** Escolha Reuniões | Tarefas, por cima do título. */
+  seletor?: React.ReactNode;
   estado: Estado;
   hoje: ISODate;
   telemovel: boolean;
@@ -32,7 +34,7 @@ const chave = (r: Reuniao) => `${r.data}|${r.hora ?? ''}|${r.turma ?? ''}|${r.ti
  * Reuniões: lê o calendário da escola (PDF ou imagem), fica só com as turmas
  * que estão na app e mostra-as por data. Também se escrevem e corrigem à mão.
  */
-export function ReunioesView({ estado, hoje, telemovel, atualizar }: Props) {
+export function ReunioesView({ estado, hoje, telemovel, atualizar , seletor }: Props) {
   const reunioes = [...(estado.reunioes ?? [])].sort((a, b) => a.data.localeCompare(b.data) || (a.hora ?? '').localeCompare(b.hora ?? ''));
   const turmas = [...new Set(estado.disciplinas.map((d) => d.turma).filter(Boolean))].sort();
   const anoInicial = Number(estado.calendario.anoLetivo.slice(0, 4)) || Number(estado.calendario.inicio.slice(0, 4));
@@ -116,6 +118,7 @@ export function ReunioesView({ estado, hoje, telemovel, atualizar }: Props) {
     <div className="page">
       <div className="page-head">
         <div>
+          {seletor}
           <h1>Agenda</h1>
           <p className="muted">Reuniões e escala de serviço da escola (PDF ou imagem): ficam só as das turmas da app e as do docente.</p>
         </div>

@@ -4,7 +4,7 @@ import { CatalogoView } from './components/CatalogoView';
 import { Gantt } from './components/Gantt';
 import { CronogramaTelemovel } from './components/CronogramaTelemovel';
 import { HorarioView } from './components/HorarioView';
-import { IconBook, IconCalendar, IconCheck, IconClock, IconList, IconReuniao, IconSemAula, IconTimeline } from './components/icons';
+import { IconBook, IconCalendar, IconClock, IconList, IconReuniao, IconSemAula, IconTimeline, IconTurma } from './components/icons';
 import { ReunioesView } from './components/ReunioesView';
 import { Ausencias } from './components/Ausencias';
 import { ExportarDialog } from './components/ExportarDialog';
@@ -15,6 +15,7 @@ import { SyncDialog } from './components/SyncDialog';
 import { TarefaForm, type DestinoTarefa } from './components/TarefaForm';
 import { EnviarDialog, ReceberDialog } from './components/TransferDialog';
 import { TarefasView } from './components/TarefasView';
+import { TurmaView } from './components/TurmaView';
 import { todayISO } from './lib/dates';
 import { planear } from './lib/engine';
 import { aulasDe, temposDasAulas } from './lib/horario';
@@ -29,14 +30,14 @@ import { CopiasDialog } from './components/CopiasDialog';
 import { aplicarMinutosProfissional, ehGeral, ensinoDe, minutosDe, type CalendarioEscolar, type Modulo } from './lib/types';
 
 // 'semana' é a grelha do horário; 'horario' ficou com as disciplinas (o nome antigo do separador).
-type Separador = 'cronograma' | 'semana' | 'reunioes' | 'horario' | 'semaulas' | 'calendario' | 'catalogo' | 'tarefas';
+type Separador = 'cronograma' | 'semana' | 'reunioes' | 'horario' | 'semaulas' | 'calendario' | 'catalogo' | 'turma';
 
 const SEPARADORES: { id: Separador; nome: string; Icone: () => JSX.Element }[] = [
   { id: 'cronograma', nome: 'Cronograma', Icone: IconTimeline },
   { id: 'semana', nome: 'Horário', Icone: IconClock },
   { id: 'reunioes', nome: 'Agenda', Icone: IconReuniao },
-  { id: 'tarefas', nome: 'Tarefas', Icone: IconCheck },
   { id: 'semaulas', nome: 'Sem aulas', Icone: IconSemAula },
+  { id: 'turma', nome: 'Turma', Icone: IconTurma },
   { id: 'horario', nome: 'Disciplinas', Icone: IconList },
   { id: 'calendario', nome: 'Calendário', Icone: IconCalendar },
   { id: 'catalogo', nome: 'Catálogo', Icone: IconBook },
@@ -87,6 +88,8 @@ export default function App() {
   // Telemóvel: linha do tempo (o ano inteiro) ou lista de cartões por UC.
   const [vistaTel, setVistaTel] = useState<'linha' | 'lista'>(() => (lerPreferencia<number>('cronograma.vistaTel', 0) === 1 ? 'lista' : 'linha'));
   const [filtroTurma, setFiltroTurma] = useState<string>('');
+  // Agenda: reuniões ou tarefas.
+  const [vistaAgenda, setVistaAgenda] = useState<'reunioes' | 'tarefas'>('reunioes');
   const [aberto, setAberto] = useState<{ d: string; m: string } | null>(null);
   const [editar, setEditar] = useState<string | null>(null);
   const [formTarefa, setFormTarefa] = useState<{ inicial?: DestinoTarefa } | null>(null);
@@ -337,7 +340,7 @@ export default function App() {
   // A sincronização por Gist só aparece a quem já a tinha ligado.
   const gistLigado = !!(sync.token || sync.gistId);
 
-  const separadores = telemovel ? SEPARADORES.filter((x) => x.id === 'cronograma' || x.id === 'semana' || x.id === 'reunioes' || x.id === 'semaulas' || x.id === 'tarefas') : SEPARADORES;
+  const separadores = telemovel ? SEPARADORES.filter((x) => x.id === 'cronograma' || x.id === 'semana' || x.id === 'reunioes' || x.id === 'semaulas' || x.id === 'turma') : SEPARADORES;
   // No telemóvel não há Calendário nem Catálogo: mostra o cronograma.
   const atual: Separador = !telemovel ? sep : sep === 'horario' ? 'semana' : sep === 'calendario' || sep === 'catalogo' ? 'cronograma' : sep;
 
@@ -347,6 +350,14 @@ export default function App() {
   };
 
   const fecharMenu = (e: React.MouseEvent) => (e.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
+
+  const nTarefas = estado.disciplinas.reduce((n, d) => n + d.modulos.reduce((k, m) => k + m.tarefas.filter((t) => !t.feita).length, 0), 0);
+  const seletorAgenda = (
+    <div className="seg agenda-vista" role="radiogroup" aria-label="Agenda">
+      <button type="button" role="radio" aria-checked={vistaAgenda === 'reunioes'} className={vistaAgenda === 'reunioes' ? 'on' : ''} onClick={() => setVistaAgenda('reunioes')}>Reuniões</button>
+      <button type="button" role="radio" aria-checked={vistaAgenda === 'tarefas'} className={vistaAgenda === 'tarefas' ? 'on' : ''} onClick={() => setVistaAgenda('tarefas')}>Tarefas{nTarefas > 0 && <span className="contador">{nTarefas}</span>}</button>
+    </div>
+  );
 
   const planoAberto = aberto && planos.find((p) => p.disciplina.id === aberto.d);
   const pmAberto = planoAberto && planoAberto.modulos.find((m) => m.modulo.id === aberto!.m);
@@ -497,11 +508,12 @@ export default function App() {
         {atual === 'horario' && (
           <HorarioView estado={estado} planos={planos} temposHorario={temposH} aberta={editar} setAberta={setEditar} atualizar={atualizar} onExemplo={carregarExemplo} />
         )}
-        {atual === 'reunioes' && <ReunioesView estado={estado} hoje={hoje} telemovel={telemovel} atualizar={atualizar} />}
         {atual === 'semaulas' && <Ausencias estado={estado} atualizar={atualizar} telemovel={telemovel} />}
         {atual === 'calendario' && <CalendarioView estado={estado} atualizar={atualizar} />}
         {atual === 'catalogo' && <CatalogoView estado={estado} atualizar={atualizar} />}
-        {atual === 'tarefas' && <TarefasView
+        {atual === 'reunioes' && (vistaAgenda === 'reunioes'
+          ? <ReunioesView estado={estado} hoje={hoje} telemovel={telemovel} atualizar={atualizar} seletor={seletorAgenda} />
+          : <TarefasView
             estado={estado}
             hoje={hoje}
             onAlternar={alternarTarefa}
@@ -509,7 +521,9 @@ export default function App() {
             onNova={() => setFormTarefa({})}
             onEditar={(dId, mId, tarefa) => setFormTarefa({ inicial: { dId, mId, tarefa } })}
             telemovel={telemovel}
-          />}
+            seletor={seletorAgenda}
+          />)}
+        {atual === 'turma' && <TurmaView estado={estado} hoje={hoje} atualizar={atualizar} onAbrirTarefa={(d, m) => setAberto({ d, m })} />}
         {!telemovel && <footer className="creditos rodape">Desenvolvido por Spiga</footer>}
       </main>
 
